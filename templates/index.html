@@ -2,70 +2,79 @@
 
 {% block title %}Dashboard - Saviora RMS{% endblock %}
 
+{% macro shortcut(endpoint, icon, title, text) %}
+<a class="shortcut" href="{{ url_for(endpoint) }}">
+    <span class="icon-box"><i class="ti ti-{{ icon }}" aria-hidden="true"></i></span>
+    <span><strong>{{ title }}</strong><small>{{ text }}</small></span>
+    <i class="ti ti-chevron-right go" aria-hidden="true"></i>
+</a>
+{% endmacro %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="fw-bold mb-0">Dashboard</h2>
-    <div class="text-muted">{{ session.get('branch_id') }}</div>
-</div>
+{% set role = session.get('role_id') %}
+{% set free = stats.total_tables - stats.occupied_tables %}
+{% set busy = (stats.occupied_tables / stats.total_tables * 100)|round|int if stats.total_tables else 0 %}
 
-<div class="row g-4">
-    <div class="col-md-3">
-        <div class="glass-panel p-4 h-100">
-            <h6 class="text-white opacity-75 mb-2">Today's Orders</h6>
-            <h3 class="fw-bold mb-0 text-white">{{ stats.today_orders }}</h3>
-        </div>
+<section class="hero">
+    <div class="hero-text">
+        <h1>Welcome back, {{ current_user.first_name }}</h1>
+        <p>Here is how branch {{ session.get('branch_id') }} is doing today.</p>
+        <a href="{{ url_for('orders.table_map') }}" class="btn btn-primary"><i class="ti ti-plus" aria-hidden="true"></i> New order</a>
     </div>
-    <div class="col-md-3">
-        <div class="glass-panel p-4 h-100">
-            <h6 class="text-white opacity-75 mb-2">Revenue</h6>
-            <h3 class="fw-bold mb-0 text-white">PKR {{ "{:,.0f}".format(stats.revenue) }}</h3>
-        </div>
+    <div class="hero-photos" aria-hidden="true">
+        {% for dish in ['chicken-biryani', 'seekh-kabab', 'chicken-karahi'] %}
+        <img src="{{ url_for('static', filename='images/dishes/' ~ dish ~ '.jpg') }}" alt="" onerror="this.remove()">
+        {% endfor %}
     </div>
-    <div class="col-md-3">
-        <div class="glass-panel p-4 h-100">
-            <h6 class="text-white opacity-75 mb-2">Active Tables</h6>
-            <h3 class="fw-bold mb-0 text-white">{{ stats.occupied_tables }} / {{ stats.total_tables }}</h3>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="glass-panel p-4 h-100">
-            <h6 class="text-white opacity-75 mb-2">Low Stock Items</h6>
-            <h3 class="fw-bold mb-0" style="color: var(--primary-color);">{{ stats.low_stock_count }}</h3>
-        </div>
-    </div>
-</div>
+</section>
 
-<div class="glass-panel p-4 mt-4">
-    <h5 class="fw-bold mb-3">Quick Actions</h5>
-    <div class="d-flex gap-3 flex-wrap">
-        <a href="{{ url_for('orders.table_map') }}" class="btn btn-primary"><i class="bi bi-plus-circle me-2"></i>New Order</a>
-        <a href="{{ url_for('customers.register') }}" class="btn btn-outline-light"><i class="bi bi-person-plus me-2"></i>Register Customer</a>
-        <a href="{{ url_for('reservations.list_reservations') }}" class="btn btn-outline-light"><i class="bi bi-calendar-check me-2"></i>Reservations</a>
+<div class="stats">
+    <div class="stat">
+        <span class="icon-box tone-accent"><i class="ti ti-receipt" aria-hidden="true"></i></span>
+        <span>Orders today</span>
+        <strong>{{ stats.today_orders }}</strong>
     </div>
-</div>
-
-<!-- Coming Soon Toast -->
-<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 9999">
-    <div id="comingSoonToast" class="toast align-items-center text-white border-0" role="alert" style="background: rgba(30,30,60,0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15) !important;">
-        <div class="d-flex">
-            <div class="toast-body d-flex align-items-center gap-2">
-                <i class="bi bi-hourglass-split text-warning fs-5"></i>
-                <span id="comingSoonText">Feature coming soon!</span>
-            </div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-        </div>
+    <div class="stat">
+        <span class="icon-box tone-success"><i class="ti ti-cash" aria-hidden="true"></i></span>
+        <span>Revenue today</span>
+        <strong><small>PKR</small> {{ "{:,.0f}".format(stats.revenue) }}</strong>
+    </div>
+    <div class="stat">
+        <span class="icon-box tone-gold"><i class="ti ti-armchair" aria-hidden="true"></i></span>
+        <span>Occupied tables</span>
+        <strong>{{ stats.occupied_tables }} <small>of {{ stats.total_tables }}</small></strong>
+    </div>
+    <div class="stat">
+        <span class="icon-box {{ 'tone-danger' if stats.low_stock_count else 'tone-success' }}"><i class="ti ti-{{ 'alert-triangle' if stats.low_stock_count else 'circle-check' }}" aria-hidden="true"></i></span>
+        <span>Low stock items</span>
+        <strong>{{ stats.low_stock_count }}</strong>
     </div>
 </div>
 
-{% endblock %}
+<div class="dash-grid">
+    <section>
+        <h2 class="mb-3">Shortcuts</h2>
+        <div class="shortcuts">
+            {{ shortcut('reservations.list_reservations', 'calendar', 'Reservations', 'See upcoming bookings') }}
+            {{ shortcut('customers.register', 'user-plus', 'Register customer', 'Add a loyalty member') }}
+            {% if role in [1, 2] %}
+                {{ shortcut('orders.kitchen_display', 'chef-hat', 'Kitchen', 'Follow orders being cooked') }}
+                {{ shortcut('inventory.dashboard', 'package', 'Inventory', 'Check stock and suppliers') }}
+                {{ shortcut('reports.dashboard', 'chart-bar', 'Reports', 'Sales, dishes and waiters') }}
+            {% endif %}
+            {{ shortcut('customers.list_customers', 'users', 'Customers', 'Points and reward tiers') }}
+        </div>
+    </section>
 
-{% block extra_js %}
-<script>
-function showComingSoon(name) {
-    document.getElementById('comingSoonText').innerText = `"${name}" feature coming soon!`;
-    const toastEl = document.getElementById('comingSoonToast');
-    const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
-    toast.show();
-}
-</script>
+    <section class="panel floor-now">
+        <h2>Dining floor now</h2>
+        <div class="floor-count"><strong>{{ free }}</strong> <span>tables not occupied</span></div>
+        <div class="meter" role="img" aria-label="{{ busy }}% of tables occupied"><span style="width: {{ busy }}%"></span></div>
+        <div class="d-flex justify-content-between text-muted small">
+            <span>{{ busy }}% occupied</span>
+            <span>{{ stats.total_tables }} tables</span>
+        </div>
+        <a href="{{ url_for('orders.table_map') }}" class="btn btn-secondary w-100 mt-4">View table map</a>
+    </section>
+</div>
 {% endblock %}

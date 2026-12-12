@@ -1,166 +1,75 @@
 {% extends "base.html" %}
 
-{% block title %}Order Entry - Saviora RMS{% endblock %}
-
-{% block extra_css %}
-<style>
-    .menu-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-        gap: 1.5rem;
-    }
-    
-    .menu-item-card {
-        background: var(--card-bg);
-        border: 1px solid var(--glass-border);
-        border-radius: 16px;
-        padding: 1.5rem;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        height: 100%;
-    }
-    
-    .menu-item-card:hover {
-        background: rgba(255, 107, 107, 0.1);
-        border-color: var(--primary-color);
-        transform: translateY(-3px);
-    }
-    
-    .cart-sidebar {
-        background: rgba(0,0,0,0.2);
-        border-left: 1px solid var(--glass-border);
-        border-radius: 0 16px 16px 0;
-        height: calc(100vh - 100px);
-        position: sticky;
-        top: 80px;
-        display: flex;
-        flex-direction: column;
-    }
-    
-    .cart-item {
-        background: rgba(255,255,255,0.05);
-        border-radius: 12px;
-        padding: 1rem;
-        margin-bottom: 1rem;
-        border: 1px solid rgba(255,255,255,0.05);
-    }
-    
-    .cart-items-container {
-        flex-grow: 1;
-        overflow-y: auto;
-        padding: 1.5rem;
-    }
-    
-    .cart-footer {
-        padding: 1.5rem;
-        border-top: 1px solid var(--glass-border);
-        background: rgba(0,0,0,0.3);
-    }
-    
-    /* Modals styling */
-    .modal-content {
-        background: var(--bg-color);
-        border: 1px solid var(--glass-border);
-        color: white;
-    }
-    .modal-header { border-bottom: 1px solid var(--glass-border); }
-    .modal-footer { border-top: 1px solid var(--glass-border); }
-</style>
-{% endblock %}
+{% block title %}Order entry - Saviora RMS{% endblock %}
 
 {% block content %}
-<div class="row g-0 glass-panel">
-    <!-- Menu Section -->
-    <div class="col-lg-8 p-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h3 class="fw-bold mb-0">Menu</h3>
-                <div class="text-muted small">Table {% if table.table_state == 'Virtual' %}Takeaway{% else %}{{ table.table_number }}{% endif %}</div>
-            </div>
-            <a href="{{ url_for('orders.table_map') }}" class="btn btn-outline-light btn-sm"><i class="bi bi-arrow-left"></i> Back to Map</a>
-        </div>
-        
-        <div class="menu-grid">
-            {% for item in menu_items %}
-            <div class="menu-item-card" onclick="openModifierModal({{ item.menu_item_id }}, '{{ item.item_name }}', {{ item.base_price }})">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <h6 class="fw-bold mb-0">{{ item.item_name }}</h6>
-                        {% if item.rating >= 4 %}<span class="badge bg-warning text-dark"><i class="bi bi-star-fill"></i> {{ item.rating }}</span>{% endif %}
-                    </div>
-                </div>
-                <div class="d-flex justify-content-between align-items-end mt-3">
-                    <div class="fw-bold" style="color: var(--secondary-color);">PKR {{ item.base_price }}</div>
-                    <div class="btn btn-sm btn-primary rounded-circle" style="width: 30px; height: 30px; padding: 0; line-height: 28px;"><i class="bi bi-plus"></i></div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
+<div class="page-head">
+    <div>
+        <h1>{% if table.table_state == 'Virtual' %}Takeaway order{% else %}Table {{ table.table_number }}{% endif %}</h1>
+        <p>Choose a dish to set quantity and swaps</p>
     </div>
-    
-    <!-- Cart Section -->
-    <div class="col-lg-4 cart-sidebar">
-        <div class="p-3 border-bottom border-secondary">
-            <h5 class="fw-bold mb-0"><i class="bi bi-cart3 me-2"></i>Current Order</h5>
-        </div>
-        
-        <div class="cart-items-container" id="cartItems">
-            <div class="text-center text-muted py-5">
-                <i class="bi bi-cart-x fs-1 mb-2 d-block"></i>
-                Cart is empty
-            </div>
-        </div>
-        
-        <div class="cart-footer">
-            <div class="d-flex justify-content-between mb-2">
-                <span class="text-muted">Subtotal</span>
-                <span class="fw-bold" id="cartSubtotal">PKR 0.00</span>
-            </div>
-            <button class="btn btn-primary w-100 py-3 fw-bold mt-3" onclick="submitOrder({{ table.table_id }})">
-                Send to Kitchen <i class="bi bi-check2-circle ms-1"></i>
-            </button>
-        </div>
-    </div>
+    <a href="{{ url_for('orders.table_map') }}" class="btn btn-secondary"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back to tables</a>
 </div>
 
-<!-- Item Modifier Modal -->
-<div class="modal fade" id="modifierModal" tabindex="-1" aria-hidden="true">
+<div class="pos">
+    <section class="menu-grid" aria-label="Menu">
+        {% for item in menu_items %}
+        <button type="button" class="dish" onclick="openModifierModal({{ item.menu_item_id }}, '{{ item.item_name }}', {{ item.base_price }})">
+            {# Photo file is the dish name, e.g. "Chicken Karahi" -> chicken-karahi.jpg #}
+            {% set photo = item.item_name.split('(')[0].strip().lower().replace(' ', '-') %}
+            <span class="dish-photo">
+                <i class="ti ti-tools-kitchen-2" aria-hidden="true"></i>
+                <img src="{{ url_for('static', filename='images/dishes/' ~ photo ~ '.jpg') }}" alt="" loading="lazy" onerror="this.remove()">
+            </span>
+            <strong>{{ item.item_name }}</strong>
+            <span class="dish-foot"><span>PKR {{ item.base_price }}</span><i class="ti ti-plus" aria-hidden="true"></i></span>
+        </button>
+        {% endfor %}
+    </section>
+
+    <aside class="panel flush cart" aria-label="Current order">
+        <div class="panel-head"><h2>Current order</h2></div>
+        <div class="cart-items" id="cartItems">
+            <div class="empty">No items yet. Choose a dish from the menu.</div>
+        </div>
+        <div class="cart-foot">
+            <div class="cart-line mb-3"><span class="text-muted">Subtotal</span><strong id="cartSubtotal">PKR 0.00</strong></div>
+            <button type="button" class="btn btn-primary w-100" onclick="submitOrder({{ table.table_id }})">Send to kitchen</button>
+        </div>
+    </aside>
+</div>
+
+<div class="modal fade" id="modifierModal" tabindex="-1" aria-labelledby="modifierModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header border-secondary">
-                <h5 class="modal-title fw-bold" id="modifierModalTitle">Item Name</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <h2 class="modal-title" id="modifierModalTitle">Dish</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="modItemId">
                 <input type="hidden" id="modItemPrice">
                 <input type="hidden" id="modItemName">
-                
-                <div class="d-flex align-items-center justify-content-between mb-4 bg-dark p-3 rounded">
-                    <span class="fw-bold">Quantity</span>
+
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <strong>Quantity</strong>
                     <div class="d-flex align-items-center gap-3">
-                        <button class="btn btn-sm btn-outline-light rounded-circle" onclick="updateQty(-1)"><i class="bi bi-dash"></i></button>
-                        <span id="modQty" class="fs-5 fw-bold">1</span>
-                        <button class="btn btn-sm btn-outline-light rounded-circle" onclick="updateQty(1)"><i class="bi bi-plus"></i></button>
+                        <button type="button" class="btn btn-secondary btn-icon" onclick="updateQty(-1)" aria-label="Decrease quantity"><i class="ti ti-minus" aria-hidden="true"></i></button>
+                        <strong id="modQty">1</strong>
+                        <button type="button" class="btn btn-secondary btn-icon" onclick="updateQty(1)" aria-label="Increase quantity"><i class="ti ti-plus" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                
-                <h6 class="fw-bold mb-3 border-bottom border-secondary pb-2">Ingredients & Substitutions</h6>
-                <div id="ingredientsList" class="mb-3 text-center">
-                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div> Loading ingredients...
-                </div>
+
+                <h3 class="mb-2">Ingredients and swaps</h3>
+                <div id="ingredientsList"><div class="text-muted">Loading ingredients…</div></div>
             </div>
-            <div class="modal-footer border-secondary d-flex justify-content-between">
-                <div class="fw-bold fs-5" id="modTotalPrice">PKR 0.00</div>
-                <button type="button" class="btn btn-primary px-4" onclick="addToCart()">Add to Order</button>
+            <div class="modal-footer justify-content-between">
+                <strong id="modTotalPrice">PKR 0.00</strong>
+                <button type="button" class="btn btn-primary" onclick="addToCart()">Add to order</button>
             </div>
         </div>
     </div>
 </div>
-
 {% endblock %}
 
 {% block extra_js %}

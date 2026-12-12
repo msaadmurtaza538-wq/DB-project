@@ -1,9 +1,53 @@
 from flask import Blueprint, render_template, request, session, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
-from models import db, DiningTable, MenuItem, Order, OrderItem, OrderItemModification, IngredientCatalog, Recipe, Branch, MenuIngredientSubstitution
-from datetime import datetime
+from models import db, DiningTable, MenuItem, Order, OrderItem, OrderItemModification, IngredientCatalog, Recipe, Branch, MenuIngredientSubstitution, BranchInventory, InventoryItem, Reservation
+from datetime import datetime, timedelta
 
 orders_bp = Blueprint('orders', __name__, url_prefix='/orders')
+
+# A booking holds its table from 30 minutes before the booked time until 2 hours after it.
+RESERVATION_HOLD_BEFORE = timedelta(minutes=30)
+RESERVATION_LENGTH = timedelta(hours=2)
+
+
+def ingredients_needed(lines):
+    """Total recipe ingredients for a list of (menu_item_id, quantity) lines."""
+    totals = {}
+    for menu_item_id, quantity in lines:
+        for recipe in Recipe.query.filter_by(menu_item_id=menu_item_id).all():
+            totals[recipe.ingredient_id] = totals.get(recipe.ingredient_id, 0) + float(recipe.default_quantity) * quantity
+    return totals
+
+
+def find_stock_shortage(branch_id, cart):
+    """Return a message if the branch cannot make everything in the cart, otherwise None.
+
+    Stock is only deducted when an order is paid, so ingredients already needed by other
+    unpaid orders are counted as taken. Ingredients the branch does not track are ignored.
+    """
+    inventory = BranchInventory.query.filter_by(branch_id=branch_id).first()
+    if not inventory:
+        return None
+    on_hand = {i.ingredient_id: float(i.quantity_on_hand)
+               for i in InventoryItem.query.filter_by(inventory_id=inventory.inventory_id).all()}
+
+    unpaid_lines = db.session.query(OrderItem.menu_item_id, OrderItem.quantity).join(
+        Order, Order.order_id == OrderItem.order_id).filter(
+        Order.branch_id == branch_id, Order.order_state != 'Completed').all()
+    taken = ingredients_needed([(m, q) for m, q in unpaid_lines])
+    needed = ingredients_needed([(int(line['menu_item_id']), int(line['quantity'])) for line in cart])
+
+    for ingredient_id, amount in needed.items():
+        if ingredient_id not in on_hand:
+            continue
+        free = on_hand[ingredient_id] - taken.get(ingredient_id, 0)
+        if amount > free + 1e-9:
+            ingredient = IngredientCatalog.query.get(ingredient_id)
+            unit = ingredient.measurement_unit
+            return (f"Not enough {ingredient.ingredient_name} in stock. "
+                    f"Needed {amount:g} {unit}, only {max(free, 0):g} {unit} available.")
+    return None
+
 
 @orders_bp.route('/table_map')
 @login_required
@@ -18,10 +62,21 @@ def table_map():
     # Fetch all physical tables for the branch
     tables = DiningTable.query.filter_by(branch_id=branch_id).filter(DiningTable.table_number > 0).all()
     
+    # Tables held by a booking right now (earliest booking wins if two overlap the hold)
+    now = datetime.now()
+    nearby = Reservation.query.join(DiningTable).filter(
+        DiningTable.branch_id == branch_id,
+        Reservation.reservation_date.in_([now.date() - timedelta(days=1), now.date()])).all()
+    reserved = {}
+    for booking in sorted(nearby, key=lambda r: datetime.combine(r.reservation_date, r.reservation_time)):
+        start = datetime.combine(booking.reservation_date, booking.reservation_time)
+        if start - RESERVATION_HOLD_BEFORE <= now < start + RESERVATION_LENGTH:
+            reserved.setdefault(booking.table_id, booking)
+
     # Fetch active takeaway orders
     takeaway_orders = Order.query.filter_by(branch_id=branch_id, order_type='Takeaway').filter(Order.order_state != 'Completed').all()
     
-    return render_template('table_map.html', tables=tables, takeaway_orders=takeaway_orders)
+    return render_template('table_map.html', tables=tables, takeaway_orders=takeaway_orders, reserved=reserved)
 
 @orders_bp.route('/takeaway')
 @login_required
@@ -67,7 +122,7 @@ def order_entry(table_id):
     menu_items = MenuItem.query.all()
     
     # Fetch active order for this table if exists
-    active_order = Order.query.filter_by(table_id=table_id, order_state='Pending').first()
+    active_order = Order.query.filter_by(table_id=table_id).filter(Order.order_state != 'Completed').order_by(Order.order_id.desc()).first()
     
     return render_template('order_entry.html', table=table, menu_items=menu_items, active_order=active_order)
 
@@ -133,15 +188,23 @@ def place_order():
     
     if not cart:
         return jsonify({'status': 'error', 'message': 'Cart is empty'})
-        
+
+    shortage = find_stock_shortage(session.get('branch_id'), cart)
+    if shortage:
+        return jsonify({'status': 'error', 'message': shortage})
+
     try:
         # Check for existing pending order (only for Dine-In)
         table = DiningTable.query.get(table_id)
         if table.table_state == 'Virtual':
             order = None # Always create a new order for Takeaway
         else:
-            order = Order.query.filter_by(table_id=table_id, order_state='Pending').first()
+            order = Order.query.filter_by(table_id=table_id).filter(Order.order_state != 'Completed').order_by(Order.order_id.desc()).first()
         
+        # New items on an open order send it back to the kitchen queue
+        if order:
+            order.order_state = 'Pending'
+
         # If no order exists, create one
         if not order:
             order = Order(

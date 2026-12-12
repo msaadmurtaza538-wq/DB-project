@@ -104,6 +104,7 @@ CREATE TABLE `CUSTOMER` (
   `total_points`  INT DEFAULT 0,
   PRIMARY KEY (`customer_id`),
   UNIQUE KEY (`phone`),
+  CONSTRAINT `chk_customer_phone` CHECK (phone REGEXP '^[0-9]{11}$'),
   FOREIGN KEY (`tier_id`) REFERENCES `REWARD_TIER`(`tier_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -268,7 +269,7 @@ SELECT
     o.order_type
 FROM `ORDER` o
 JOIN `DINING_TABLE` dt ON o.table_id = dt.table_id
-WHERE o.order_state IN ('Pending', 'In Progress', 'Ready');
+WHERE o.order_state IN ('Pending', 'Preparing', 'Served');
 
 
 -- ============================================================
@@ -361,7 +362,7 @@ BEGIN
     INNER JOIN `ORDER` o ON bi.branch_id = o.branch_id
     INNER JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
     INNER JOIN RECIPE r ON oi.menu_item_id = r.menu_item_id
-    SET ii.quantity_on_hand = ii.quantity_on_hand - (r.default_quantity * oi.quantity)
+    SET ii.quantity_on_hand = GREATEST(0, ii.quantity_on_hand - (r.default_quantity * oi.quantity))
     WHERE o.order_id = p_order_id AND ii.ingredient_id = r.ingredient_id;
 
     -- 2. Shift Table back to 'Available' (Only for physical tables, not Virtual/Takeaway)

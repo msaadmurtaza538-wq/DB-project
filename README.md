@@ -39,13 +39,7 @@ Saviora is a high-performance, enterprise-grade Restaurant Management System (RM
 
 ---
 
-## 📥 Installation & Setup
 
-### 1. Clone the Repository
-```bash
-git clone https://github.com/rayanzulfiqar035-wq/Saviora-RMS.git
-cd Saviora-RMS
-```
 
 ### 2. Setup Virtual Environment
 ```bash
@@ -73,6 +67,7 @@ Access the app at `http://127.0.0.1:5000`
 The system uses a highly optimized schema with:
 - **Triggers**: For automated subtotal and loyalty point calculations.
 - **Stored Functions**: `GetTodayOrderCount`, `GetBranchLowStockCount`, etc.
+
 - **Procedures**: `CompleteOrderAndDeductStock` for atomic transaction handling.
 
 ---

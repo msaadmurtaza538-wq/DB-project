@@ -1,3 +1,5 @@
+USE restaurant_db;
+
 START TRANSACTION;
 
 -- =========================
@@ -99,32 +101,36 @@ INSERT INTO MENU_ITEM VALUES
 (10,'Kheer',200,5);
 
 -- =========================
--- 8. STAFF (21)
+-- 8. STAFF (24)
 -- =========================
 INSERT INTO STAFF VALUES
-(1,1,1,'b1_admin1','pass','Ali'),
-(2,1,2,'b1_admin2','pass','Ahmed'),
-(3,1,5,'b1_w1','pass','Usman'),
-(4,1,5,'b1_w2','pass','Bilal'),
-(5,1,5,'b1_w3','pass','Hassan'),
-(6,1,5,'b1_w4','pass','Zain'),
-(7,1,5,'b1_w5','pass','Saad'),
+(1,1,1,'b1_admin1','scrypt:32768:8:1$XngJG1GLZLg9yEjb$a9f08f4e6434e46ff980a03e6263756af008dd866f039d1de6dd8e32740e42445e46e110d4817deb62db4fde91aca0ffe84cb72e0e15ede3dd6acd795e343b07','Saad'),
+(2,1,2,'b1_admin2','scrypt:32768:8:1$wDwG5BpbZTHqPFB8$d9af6eee20f18631c2d58ac48bb404ba6263c3f680fb8966f96be7a941f46ccee40a9d6cbddd7334696e93bf77e1108fdcb3c3db055e64cd27690b39d8d0ba6f','Ahmed'),
+(3,1,5,'b1_w1','scrypt:32768:8:1$JOKp8CIHmT3HZxCE$88ea325694b722b323806f9e2eb3ec79c76aa21a4002e665e739cc79249f383ad2342768681b729bf66fc1cc060f502ae5ef95ef479b68a4490abd17ad7279bc','Usman'),
+(4,1,5,'b1_w2','scrypt:32768:8:1$VpC5wSDsqGYzP2k9$9a57d0338f30761d9407fbe7b075662791c2e4f4c129d85ebb1bd64cf38fb5fc0f648a13c0ffe05c4cf97e49a03057b5185086f58fe281ccd03f36bc1e19cc2d','Bilal'),
+(5,1,5,'b1_w3','scrypt:32768:8:1$rjb6ZonxbwfbU0md$ab99dfe5107612e1036cefd89c8c6ef1098c2948484c26389815bfce737233d0dc5723b3af841012cf6c5597f1b7121ca7b904b4a0e916adca3cbec99af07d71','Hassan'),
+(6,1,5,'b1_w4','scrypt:32768:8:1$F1YG1Oa4ko4lihco$8a88100e0c66e19adf0a502b386552a794a4e7c66cddbc54692e100c04874f7a418b363bbdcdc542a39257605513dc172112916e4752d22134da3eb29b6cbf3f','Zain'),
+(7,1,5,'b1_w5','scrypt:32768:8:1$9pRGC1Wx619XYDwL$27d57f00de9a4c07667d00772c63145a645934d0a4847b2ade551927c58a5c8fa6a183b849f0022a26e424ee5e0fcbd055e1c131d1a045b691c251b7fb9faa86','Saad'),
 
-(8,2,1,'b2_admin1','pass','Hamza'),
-(9,2,2,'b2_admin2','pass','Farhan'),
-(10,2,5,'b2_w1','pass','Adeel'),
-(11,2,5,'b2_w2','pass','Raza'),
-(12,2,5,'b2_w3','pass','Imran'),
-(13,2,5,'b2_w4','pass','Junaid'),
-(14,2,5,'b2_w5','pass','Kashif'),
+(8,2,1,'b2_admin1','scrypt:32768:8:1$RQuIqHeaquOc8om4$82cedf46684591996106718aec4881cccb8019274d2e0ba574a6fdf8d5dcd266aa252ea4e5e7685af50f7f0cf3b2fc1a437581703a60c67aad66dc19e2bdf48e','Hamza'),
+(9,2,2,'b2_admin2','scrypt:32768:8:1$ein7t50HTWwNHqPJ$5f9f7cc7ed92ba6c7cbf5fe048fa5fa0d18afa114b3ae4a8e6dadadff9eb8b846637ba13a884cec9610c1c7238c867406eb0929e411056855d025049abd83710','Farhan'),
+(10,2,5,'b2_w1','scrypt:32768:8:1$1OJJtrCOfWt201Sc$6eb7154d3aa622d1cb266279419080775b21348acbac715b45207934839ce815a161bc7f4449aa600aa9cdd8cd3ff8acfe9dec525ce7f5ceea9ca10ff5189404','Adeel'),
+(11,2,5,'b2_w2','scrypt:32768:8:1$o42x4832FimMo04p$a440bb71e2439d5069ed0ba020fc5c9c9a6d987e50520118e3d8003d744b5172fdde7a34849d8da8cf3eed3e1c9f3280181fe09fc6a47b244b202eb43a1b7d2a','Raza'),
+(12,2,5,'b2_w3','scrypt:32768:8:1$Hk6bCvOjUht7Nzqn$7dd75b935109115d9b67324e44d14ebb27620b3a84c03bed4cff733643a7aa19462fc3eb682cb48b6ce3c07b02d7d25abd86fcd16680cd072d5f956578dad8c4','Imran'),
+(13,2,5,'b2_w4','scrypt:32768:8:1$mH3gFG6e5puPu9iR$8486ddc739091b9a14d88aa5557225fbdf7166b9d7f1c3320e78fbc6bab1d2615ae6b85a9bc7aff32ca859ebd7b713bf051d77b7267c72b257a29b75c494bf8b','Junaid'),
+(14,2,5,'b2_w5','scrypt:32768:8:1$dTDstC7wgSNBaUwl$5bf6228ab9d6bb8d74800bb4f2c19402c87c5e43b5e5509991d7a3987bf3f87290a004361eede581ed9f25c9a0da62f1b602b8e260934ef6358c491d0368a888','Kashif'),
 
-(15,3,1,'b3_admin1','pass','Tariq'),
-(16,3,2,'b3_admin2','pass','Noman'),
-(17,3,5,'b3_w1','pass','Shahid'),
-(18,3,5,'b3_w2','pass','Adnan'),
-(19,3,5,'b3_w3','pass','Waqas'),
-(20,3,5,'b3_w4','pass','Asif'),
-(21,3,5,'b3_w5','pass','Sajid');
+(15,3,1,'b3_admin1','scrypt:32768:8:1$DID5p18mhoDJBwZZ$3b1cba563d73f2209c68f6e6dc5f939f583ee4f6536f56684c99b57cd7b93cfb7986026412f7e66427d67b7d45ba00d545bb58e3a3763e52d9f418a2eaa76682','Tariq'),
+(16,3,2,'b3_admin2','scrypt:32768:8:1$D6OYUC9GDxNaCl9B$ce463888ca3555797263e1e35afd075973a8f3ba0d7c4cbbebe5f0b7dd7ea88d834bdafed55d20b7883a1d097bd87b06f52872a2ed8f0b74f799a117dcea918a','Noman'),
+(17,3,5,'b3_w1','scrypt:32768:8:1$8uMPBWmLX1ttm6Kl$cb97e174e42ad5ff9ce23bfcc5aa34e4b262a814ba45d0402d97187cf797fa86d8e10914759e0e14f510cdd46aded9606619e673b80e4af31d127666811f58c1','Shahid'),
+(18,3,5,'b3_w2','scrypt:32768:8:1$ZKeqp0l6zcWtQqhT$ac69f780aa88539ceafa9184dd7b520707ff76e565bb076a8340674899fca296e24b42a820b9db31f7a766bd81ea1b98a85625fa967430e39b847fa5754f4347','Adnan'),
+(19,3,5,'b3_w3','scrypt:32768:8:1$9GYZ4gArQWwdp5QJ$861a0de7c4541333c53363a1f32654ce5eb99b278c5d67b073d78f6fb68e7fd443f1d0d6d887d60852384be0cf17db40ac258a40bf7a5b32a81de4779a557cd6','Waqas'),
+(20,3,5,'b3_w4','scrypt:32768:8:1$acmtgm7ydEI8q2fk$199094dd7889eabfce1173a187bf733112989d3a2c6390e01ec2cfca2cce3d76442d61555074b97683542a64133f47aed42e76b668917d802a397ba9eba1bd7c','Asif'),
+(21,3,5,'b3_w5','scrypt:32768:8:1$bMiewuzrTQpVN0Jj$3bf3a362892c2b9230780e01e2fb1def9f546c4ac52d3f9ddf6f698dfe2bff6c21210ab32748f27d85e02c8f3e56c00f635c290519c775b5dcfde4a0ba710e89','Sajid'),
+
+(22,1,3,'b1_chef','scrypt:32768:8:1$mDxV6GhU5wlHF0gL$c79aa72a49062a2c707660d967683fd8d3921fe437c7f5625a6c852b9dc6522c21c10b149452e233e5ef65e52ef062ca17352034509cafd2f1ec31600f72062c','Kamran'),
+(23,2,3,'b2_chef','scrypt:32768:8:1$P3olAuzZAA4ddDfA$37a92e10f3c3011624f87c53b195c7589e004086e3abf862b1ea9004ec1e38a689e20c6e9346d6d209e2452c53c0ba039a8cba4c233931ef285454f87624226c','Rashid'),
+(24,3,3,'b3_chef','scrypt:32768:8:1$9CtYiQm79vMOaDVk$d04242da935c871578cfcf6fbe10a19f22bfffb761188db511d1ed74d81c682a889dfc9fc58369a08a0154f79bc1cee42b73600fcab009959934bffe4b16ab16','Nadeem');
 
 -- =========================
 -- 9. CUSTOMER

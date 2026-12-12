@@ -14,4 +14,4 @@ SELECT
     o.order_type
 FROM `ORDER` o
 JOIN DINING_TABLE dt ON o.table_id = dt.table_id
-WHERE o.order_state IN ('Pending', 'In Progress', 'Ready');
+WHERE o.order_state IN ('Pending', 'Preparing', 'Served');

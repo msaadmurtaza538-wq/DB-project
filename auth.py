@@ -17,16 +17,15 @@ def login():
 
         user = Staff.query.filter_by(username=username).first()
         
-        # NOTE: Since the schema has password_hash but the inserts have plaintext 'h1', 'h2', etc.
-        # we will simply check if the provided password equals the database 'hash' for now.
-        if user and user.password_hash == password:
+        # The database stores only a hash of the password, never the password itself.
+        if user and check_password_hash(user.password_hash, password):
             # Verify Branch ID
             if str(user.branch_id) != str(branch_id):
                 flash(f'Access Denied: You are not authorized for Branch {branch_id}.', 'danger')
                 return redirect(url_for('auth.login'))
 
-            # Restrict login to Management, Waiters, and Cashiers
-            if user.role_id not in [1, 2, 5, 6]:
+            # Restrict login to Management, Chefs, Waiters, and Cashiers
+            if user.role_id not in [1, 2, 3, 4, 5, 6]:
                 flash('Access Denied: You do not have permission to log in here.', 'danger')
                 return redirect(url_for('auth.login'))
                 

@@ -23,3 +23,6 @@ check_db_objects.sql
 # OS
 .DS_Store
 Thumbs.db
+
+# Office lock files
+~$*

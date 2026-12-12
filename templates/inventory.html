@@ -1,116 +1,56 @@
 {% extends "base.html" %}
+{% from "_macros.html" import status, search %}
 
-{% block title %}Inventory Dashboard - Saviora RMS{% endblock %}
-
-{% block extra_css %}
-<style>
-    .inventory-card {
-        border-radius: 12px;
-        padding: 1.5rem;
-        background: var(--card-bg);
-        border: 1px solid var(--glass-border);
-        transition: all 0.3s ease;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-    }
-    
-    .inventory-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 25px rgba(0,0,0,0.2);
-    }
-    
-    .status-indicator {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        display: inline-block;
-    }
-    
-    .status-ok {
-        background-color: #2ecc71;
-        box-shadow: 0 0 10px rgba(46, 204, 113, 0.5);
-    }
-    
-    .status-low {
-        background-color: #e74c3c;
-        box-shadow: 0 0 15px rgba(231, 76, 60, 0.8);
-        animation: pulse 2s infinite;
-    }
-    
-    @keyframes pulse {
-        0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
-        70% { box-shadow: 0 0 0 10px rgba(231, 76, 60, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
-    }
-    
-    .supplier-info {
-        background: rgba(0,0,0,0.2);
-        border-radius: 8px;
-        padding: 1rem;
-        margin-top: auto;
-    }
-    
-    .card-low-stock {
-        border: 1px solid rgba(231, 76, 60, 0.4);
-        background: linear-gradient(to bottom, var(--card-bg), rgba(231, 76, 60, 0.05));
-    }
-</style>
-{% endblock %}
+{% block title %}Inventory - Saviora RMS{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="page-head">
     <div>
-        <h2 class="fw-bold mb-0">Inventory Dashboard</h2>
-        <div class="text-muted small">Branch ID: {{ session.get('branch_id') }} | Last Updated: {{ inventory.last_updated.strftime('%Y-%m-%d %H:%M') if inventory and inventory.last_updated else 'N/A' }}</div>
-    </div>
-    <div class="glass-panel px-4 py-2 text-center">
-        <div class="small text-muted">Low Stock Alerts</div>
-        <div class="fw-bold fs-4 {% if low_stock_count > 0 %}text-danger{% else %}text-success{% endif %}">
-            {{ low_stock_count }}
-        </div>
+        <h1>Inventory</h1>
+        <p>Last updated {{ inventory.last_updated.strftime('%d %b %Y, %H:%M') if inventory and inventory.last_updated else 'never' }}</p>
     </div>
 </div>
 
-{% if not items %}
-<div class="glass-panel p-5 text-center">
-    <i class="bi bi-box-seam text-muted" style="font-size: 4rem;"></i>
-    <h4 class="mt-3">No Inventory Data</h4>
-    <p class="text-muted">There are no inventory items recorded for this branch yet.</p>
+<div class="stats mb-4">
+    <div class="stat"><span>Items tracked</span><strong>{{ items|length }}</strong></div>
+    <div class="stat"><span>Low stock alerts</span><strong>{{ low_stock_count or 0 }}</strong></div>
 </div>
-{% else %}
-<div class="row g-4">
-    {% for item in items %}
-    <div class="col-md-4 col-lg-3">
-        <div class="inventory-card {% if item.is_low_stock %}card-low-stock{% endif %}">
-            <div class="d-flex justify-content-between align-items-start mb-3">
-                <h5 class="fw-bold mb-0">{{ item.name }}</h5>
-                <div class="status-indicator {% if item.is_low_stock %}status-low{% else %}status-ok{% endif %}"></div>
-            </div>
-            
-            <div class="mb-4">
-                <div class="display-6 fw-bold {% if item.is_low_stock %}text-danger{% else %}text-white{% endif %}">
-                    {{ item.qty }} <span class="fs-6">{{ item.unit }}</span>
-                </div>
-                <div class="small">Min Threshold: {{ item.min_threshold }} {{ item.unit }}</div>
-            </div>
-            
-            <div class="supplier-info">
-                <div class="fw-bold small mb-1 text-uppercase" style="color: var(--secondary-color);">Supplier</div>
-                <div class="fw-bold">{{ item.supplier_name }}</div>
-                <div class="small mb-1"><i class="bi bi-person me-1"></i>{{ item.supplier_contact }}</div>
-                <div class="small"><i class="bi bi-telephone me-1"></i>{{ item.supplier_phone }}</div>
-                
-                {% if item.is_low_stock %}
-                <a href="tel:{{ item.supplier_phone }}" class="btn btn-sm btn-danger w-100 mt-2">
-                    <i class="bi bi-telephone-outbound me-1"></i> Call Supplier
-                </a>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    {% endfor %}
-</div>
-{% endif %}
 
+<div class="panel flush">
+    <div class="panel-head">
+        <h2>Stock</h2>
+        {{ search('#stock', 'Search items or suppliers') }}
+    </div>
+    <div class="table-responsive">
+        <table class="data" id="stock">
+            <thead>
+                <tr><th>Item</th><th class="num">On hand</th><th class="num">Minimum</th><th>Status</th><th>Supplier</th><th class="num">Add stock</th></tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr data-row>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td class="num">{{ item.qty }} {{ item.unit }}</td>
+                    <td class="num">{{ item.min_threshold }} {{ item.unit }}</td>
+                    <td>{{ status('Low stock' if item.is_low_stock else 'In stock') }}</td>
+                    <td>{{ item.supplier_name }}<small>{{ item.supplier_contact }}, {{ item.supplier_phone }}</small></td>
+                    <td class="num">
+                        <form method="POST" action="{{ url_for('inventory.restock') }}" class="d-inline-flex align-items-center justify-content-end gap-2">
+                            <input type="hidden" name="ingredient_id" value="{{ item.ingredient_id }}">
+                            <input type="number" name="quantity" class="form-control form-control-sm" style="width: 96px;" min="0.01" step="0.01" placeholder="Add {{ item.unit }}" aria-label="Quantity of {{ item.name }} to add in {{ item.unit }}" required>
+                            <button type="submit" class="btn btn-secondary btn-sm"><i class="ti ti-plus" aria-hidden="true"></i> Add</button>
+                        </form>
+                        {% if item.is_low_stock %}
+                        <a href="tel:{{ item.supplier_phone }}" class="btn btn-secondary btn-sm"><i class="ti ti-phone" aria-hidden="true"></i> Call supplier</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="empty"><strong>No inventory yet</strong>No items are recorded for this branch.</td></tr>
+                {% endfor %}
+                <tr data-no-match hidden><td colspan="6" class="empty">No items match your search.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}

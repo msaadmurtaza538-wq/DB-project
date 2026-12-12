@@ -1,4 +1,4 @@
-from flask import Flask, render_template, session
+from flask import Flask, render_template, session, redirect, url_for
 from flask_login import LoginManager, login_required, current_user
 from models import db, DiningTable, InventoryItem, IngredientCatalog, BranchInventory
 from sqlalchemy import text
@@ -51,6 +51,9 @@ def create_app():
         branch_id = session.get('branch_id')
         role_id = session.get('role_id')
         
+        if role_id in [3, 4]: # Chef, Head Chef
+            return redirect(url_for('orders.kitchen_display'))
+
         if role_id == 5: # Waiter
             try:
                 active_orders = db.session.execute(

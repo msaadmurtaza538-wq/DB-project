@@ -83,6 +83,7 @@ CREATE TABLE  CUSTOMER (
     name VARCHAR(100) NOT NULL,
     phone VARCHAR(20) UNIQUE NOT NULL,
     total_points INT DEFAULT 0,
+    CONSTRAINT chk_customer_phone CHECK (phone REGEXP '^[0-9]{11}$'),
     FOREIGN KEY (tier_id) REFERENCES REWARD_TIER(tier_id)
 ) ;
 
@@ -205,7 +206,7 @@ CREATE TABLE  PAYMENT (
     payment_timestamp DATETIME NOT NULL,
     FOREIGN KEY (order_id) REFERENCES `ORDER`(order_id),
     FOREIGN KEY (customer_id) REFERENCES CUSTOMER(customer_id)
-) ;
+);
 
 -- ==========================================
 -- 4. INDEXES
@@ -213,7 +214,7 @@ CREATE TABLE  PAYMENT (
 
 CREATE INDEX idx_inv_lookup 
  ON INVENTORY_ITEM(inventory_id, ingredient_id);
- 
+
 CREATE INDEX idx_low_stock_search
  ON INVENTORY_ITEM(quantity_on_hand);
  
@@ -239,7 +240,7 @@ SELECT
     o.order_type
 FROM `ORDER` o
 JOIN DINING_TABLE dt ON o.table_id = dt.table_id
-WHERE o.order_state IN ('Pending', 'In Progress', 'Ready');
+WHERE o.order_state IN ('Pending', 'Preparing', 'Served');
 
 -- ==========================================
 -- 6. FUNCTIONS
@@ -327,7 +328,7 @@ BEGIN
     INNER JOIN `ORDER` o ON bi.branch_id = o.branch_id
     INNER JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
     INNER JOIN RECIPE r ON oi.menu_item_id = r.menu_item_id
-    SET ii.quantity_on_hand = ii.quantity_on_hand - (r.default_quantity * oi.quantity)
+    SET ii.quantity_on_hand = GREATEST(0, ii.quantity_on_hand - (r.default_quantity * oi.quantity))
     WHERE o.order_id = p_order_id AND ii.ingredient_id = r.ingredient_id;
 
     UPDATE DINING_TABLE dt

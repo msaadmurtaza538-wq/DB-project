@@ -35,16 +35,16 @@ function openModifierModal(itemId, itemName, itemPrice) {
             }
             
             data.forEach(ing => {
-                let html = `<div class="d-flex justify-content-between align-items-center mb-2 p-2" style="background: rgba(255,255,255,0.05); border-radius: 8px;">
+                let html = `<div class="ingredient">
                     <div>${ing.name}</div>`;
                 
                 if(ing.substitutes.length > 0) {
                     // Use recipe_id as the key; pass removed_id, added_id, and extra_cost from DB
-                    html += `<select class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto;" 
+                    html += `<select class="form-select form-select-sm" aria-label="Swap ${ing.name}" 
                                 onchange="handleSubstitution(${ing.recipe_id}, ${ing.ingredient_id}, this.value, this.options[this.selectedIndex].dataset.extraCost)">
                                 <option value="">Keep Original</option>`;
                     ing.substitutes.forEach(sub => {
-                        const costLabel = sub.extra_cost > 0 ? `+Rs.${sub.extra_cost}` : 'Free';
+                        const costLabel = sub.extra_cost > 0 ? `+PKR ${sub.extra_cost}` : 'Free';
                         html += `<option value="${sub.id}" data-extra-cost="${sub.extra_cost}">Swap → ${sub.name} (${costLabel})</option>`;
                     });
                     html += `</select>`;
@@ -121,11 +121,7 @@ function renderCart() {
     const container = document.getElementById('cartItems');
     
     if(cart.length === 0) {
-        container.innerHTML = `
-            <div class="text-center text-muted py-5">
-                <i class="bi bi-cart-x fs-1 mb-2 d-block"></i>
-                Cart is empty
-            </div>`;
+        container.innerHTML = '<div class="empty">No items yet. Choose a dish from the menu.</div>';
         document.getElementById('cartSubtotal').innerText = 'PKR 0.00';
         return;
     }
@@ -139,16 +135,18 @@ function renderCart() {
         
         let modHtml = '';
         if(item.modifications.length > 0) {
-            modHtml = `<div class="small text-warning mt-1"><i class="bi bi-info-circle"></i> Modified (${item.modifications.length} changes)</div>`;
+            modHtml = `<div class="small text-muted">Swaps: ${item.modifications.length}</div>`;
         }
         
         container.innerHTML += `
-            <div class="cart-item position-relative">
-                <button class="btn btn-sm btn-link text-danger position-absolute top-0 end-0 p-2" onclick="removeFromCart(${index})"><i class="bi bi-x-circle-fill fs-5"></i></button>
-                <div class="fw-bold mb-1">${item.name}</div>
-                <div class="d-flex justify-content-between align-items-center text-muted small">
-                    <div>Qty: ${item.quantity} x PKR ${item.unit_price}</div>
-                    <div class="fw-bold text-white fs-6">PKR ${item.total_price.toFixed(2)}</div>
+            <div class="cart-item">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <strong>${item.name}</strong>
+                    <button type="button" class="btn btn-delete btn-icon" onclick="removeFromCart(${index})" aria-label="Remove ${item.name}"><i class="ti ti-x" aria-hidden="true"></i></button>
+                </div>
+                <div class="cart-line">
+                    <span class="text-muted">${item.quantity} × PKR ${item.unit_price}</span>
+                    <strong>PKR ${item.total_price.toFixed(2)}</strong>
                 </div>
                 ${modHtml}
             </div>

@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS CUSTOMER (
     name VARCHAR(100) NOT NULL,
     phone VARCHAR(20) UNIQUE NOT NULL,
     total_points INT DEFAULT 0,
+    CONSTRAINT chk_customer_phone CHECK (phone REGEXP '^[0-9]{11}$'),
     FOREIGN KEY (tier_id) REFERENCES REWARD_TIER(tier_id)
 ) ENGINE=InnoDB;
 
@@ -232,7 +233,7 @@ SELECT
     o.order_type
 FROM `ORDER` o
 JOIN DINING_TABLE dt ON o.table_id = dt.table_id
-WHERE o.order_state IN ('Pending', 'In Progress', 'Ready');
+WHERE o.order_state IN ('Pending', 'Preparing', 'Served');
 
 -- ==========================================
 -- 6. FUNCTIONS
@@ -320,7 +321,7 @@ BEGIN
     INNER JOIN `ORDER` o ON bi.branch_id = o.branch_id
     INNER JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
     INNER JOIN RECIPE r ON oi.menu_item_id = r.menu_item_id
-    SET ii.quantity_on_hand = ii.quantity_on_hand - (r.default_quantity * oi.quantity)
+    SET ii.quantity_on_hand = GREATEST(0, ii.quantity_on_hand - (r.default_quantity * oi.quantity))
     WHERE o.order_id = p_order_id AND ii.ingredient_id = r.ingredient_id;
 
     UPDATE DINING_TABLE dt
@@ -413,14 +414,21 @@ TRUNCATE TABLE REWARD_TIER;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- 9.1 Role & Reward Tiers
-INSERT INTO ROLE VALUES (1, 'Admin', 'Full system access'), (2, 'Manager', 'Branch management'), (3, 'Waiter', 'Order entry'), (4, 'Chef', 'Kitchen display'), (5, 'Cashier', 'Payment');
+INSERT INTO ROLE VALUES (1, 'Manager', 'Full access'), (2, 'Assistant Manager', 'Assist operations'), (3, 'Chef', 'Cooking'), (4, 'Head Chef', 'Kitchen control'), (5, 'Waiter', 'Serving'), (6, 'Cashier', 'Billing'), (7, 'Cleaner', 'Hygiene'), (8, 'Inventory Manager', 'Stock control'), (9, 'Delivery Rider', 'Delivery'), (10, 'Supervisor', 'Monitoring');
 INSERT INTO REWARD_TIER VALUES (1, 'Starter', 0, 0.00), (2, 'Silver', 500, 0.05), (3, 'Gold', 1500, 0.10);
 
 -- 9.2 Branches (Saviora)
 INSERT INTO Branch VALUES (1, 'Saviora Lahore', 'Gulberg III', '042-35550101'), (2, 'Saviora Karachi', 'Clifton Block 5', '021-35550102'), (3, 'Saviora Islamabad', 'F-7 Markaz', '051-35550103'), (4, 'Saviora Peshawar', 'University Rd', '091-35550104');
 
 -- 9.3 Staff (Sample)
-INSERT INTO STAFF VALUES (1, 1, 1, 'admin1_b1', 'password', 'Ali'), (2, 1, 1, 'admin2_b1', 'password', 'Sara'), (3, 1, 3, 'waiter1_b1', 'password', 'W1');
+INSERT INTO STAFF VALUES (1, 1, 1, 'admin1_b1', 'scrypt:32768:8:1$2DFVv5mVFOLQraxt$c7252f2eb2e9808b4fb074e13787112adcac033bc16d2702bb8737e9c871f7fd0447131e56d43013429976ec7a09a7d781c2d67c841e0eb86dbdb8c513e3fb6e', 'Saad'), (2, 1, 2, 'admin2_b1', 'scrypt:32768:8:1$xoa31VxtYtTVk5Tk$cca8faaa33c5d91a85cdae68cbb3d2ce051d750071e19bcad22ff9a762e7b083682c6ec419158a2b14ed1760d3a88e55030a9c7dbb005faba5becdf7adbb719e', 'Sara'), (3, 1, 5, 'waiter1_b1', 'scrypt:32768:8:1$i9EE5oGVBuonWdHZ$688680031ed99fb04dd726f4ddd6acc38c68176a5d467c66ad64b220bdba3dc37948b902bb2762a0385e3db012a604c5d4f6ec06fb9b905fad459b989d1edde9', 'W1'), (4, 1, 3, 'chef1_b1', 'scrypt:32768:8:1$ucRKRxATTAPVoSu7$6ce87c9e476bdd02911fcdbae3ce7a208a2da744387e3c5a0672fc2b9165b083c73c58292bff12b461350a0c4470c0a7e4e220df2dfc3157ceda728a4537f2c8', 'C1'), (5, 1, 6, 'cashier1_b1', 'scrypt:32768:8:1$kvmpY0M3SR84wuP4$8a67399a4d17dd7c0ec19d947ea2f0ec83ee70d2969445fcf0bc40ab5ddb0a0d30ba9699ec7507646db117e4cf9717fa61cea49808f6628905bca2e240ff8cff', 'K1');
+
+-- 9.3b Dining Tables (10 per branch + 1 virtual table for takeaway)
+INSERT INTO DINING_TABLE VALUES
+(1, 1, 1, 4, 'Available'), (2, 1, 2, 4, 'Available'), (3, 1, 3, 2, 'Available'), (4, 1, 4, 4, 'Available'), (5, 1, 5, 4, 'Available'), (6, 1, 6, 2, 'Available'), (7, 1, 7, 4, 'Available'), (8, 1, 8, 4, 'Available'), (9, 1, 9, 2, 'Available'), (10, 1, 10, 4, 'Available'), (11, 1, 0, 0, 'Virtual'),
+(12, 2, 1, 4, 'Available'), (13, 2, 2, 4, 'Available'), (14, 2, 3, 2, 'Available'), (15, 2, 4, 4, 'Available'), (16, 2, 5, 4, 'Available'), (17, 2, 6, 2, 'Available'), (18, 2, 7, 4, 'Available'), (19, 2, 8, 4, 'Available'), (20, 2, 9, 2, 'Available'), (21, 2, 10, 4, 'Available'), (22, 2, 0, 0, 'Virtual'),
+(23, 3, 1, 4, 'Available'), (24, 3, 2, 4, 'Available'), (25, 3, 3, 2, 'Available'), (26, 3, 4, 4, 'Available'), (27, 3, 5, 4, 'Available'), (28, 3, 6, 2, 'Available'), (29, 3, 7, 4, 'Available'), (30, 3, 8, 4, 'Available'), (31, 3, 9, 2, 'Available'), (32, 3, 10, 4, 'Available'), (33, 3, 0, 0, 'Virtual'),
+(34, 4, 1, 4, 'Available'), (35, 4, 2, 4, 'Available'), (36, 4, 3, 2, 'Available'), (37, 4, 4, 4, 'Available'), (38, 4, 5, 4, 'Available'), (39, 4, 6, 2, 'Available'), (40, 4, 7, 4, 'Available'), (41, 4, 8, 4, 'Available'), (42, 4, 9, 2, 'Available'), (43, 4, 10, 4, 'Available'), (44, 4, 0, 0, 'Virtual');
 
 -- 9.4 Ingredients & Menu
 INSERT INTO INGREDIENT_CATALOG VALUES (1, 'Mutton', 'kg', 20, 'Proteins', 1500.00), (2, 'Chicken', 'kg', 30, 'Proteins', 600.00), (3, 'Basmati Rice', 'kg', 50, 'Grains', 350.00), (4, 'Yogurt', 'kg', 10, 'Dairy', 180.00), (5, 'Ghee', 'kg', 5, 'Fats', 600.00), (6, 'Masala Mix', 'kg', 5, 'Spices', 200.00), (7, 'Naan Dough', 'pcs', 100, 'Bread', 20.00);
@@ -433,8 +441,8 @@ INSERT INTO MENU_INGREDIENT_SUBSTITUTION (menu_item_id, original_ingredient_id, 
 
 -- 9.6 Inventory & Recipes
 INSERT INTO BRANCH_INVENTORY VALUES (1, 1, 'Fresh Stock', NOW());
-INSERT INTO INVENTORY_ITEM VALUES (1, 1, 1, 50), (1, 2, 1, 100);
 INSERT INTO SUPPLIER VALUES (1, 'Punjab Meats', 'Aslam', '0321-1234567');
+INSERT INTO INVENTORY_ITEM VALUES (1, 1, 1, 50), (1, 2, 1, 100);
 INSERT INTO RECIPE VALUES (1, 1, 1, 0.5), (5, 2, 2, 0.25);
 
 -- 9.7 Sample Customer

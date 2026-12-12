@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, request, session, redirect, url_for, flash
 from flask_login import login_required, current_user
 from models import db, Reservation, DiningTable, Customer
-from datetime import datetime
+from customers import is_valid_phone, PHONE_MESSAGE
+from datetime import datetime, timedelta
 
 reservations_bp = Blueprint('reservations', __name__, url_prefix='/reservations')
 
@@ -24,7 +25,11 @@ def new_reservation():
     available_tables = DiningTable.query.filter_by(branch_id=branch_id).filter(DiningTable.table_number > 0).all()
     
     if request.method == 'POST':
-        customer_phone = request.form.get('phone')
+        customer_phone = (request.form.get('phone') or '').strip()
+
+        if not is_valid_phone(customer_phone):
+            flash(PHONE_MESSAGE, "danger")
+            return render_template('reservation_form.html', tables=available_tables)
         table_id = request.form.get('table_id')
         res_date = request.form.get('date')
         res_time = request.form.get('time')
@@ -50,14 +55,18 @@ def new_reservation():
             db.session.flush()
 
         # 2. Check if table is already booked for that time (Simplified check)
-        existing = Reservation.query.filter_by(
-            table_id=table_id, 
-            reservation_date=res_date, 
-            reservation_time=res_time
-        ).first()
-        
-        if existing:
-            flash("This table is already reserved for the selected time.", "danger")
+        # A booking keeps the table for 2 hours, so another booking within 2 hours clashes.
+        wanted = datetime.strptime(f"{res_date} {res_time}", '%Y-%m-%d %H:%M')
+        day = wanted.date()
+        neighbours = Reservation.query.filter(
+            Reservation.table_id == table_id,
+            Reservation.reservation_date.in_([day - timedelta(days=1), day, day + timedelta(days=1)])).all()
+        clash = next((r for r in neighbours
+                      if abs(datetime.combine(r.reservation_date, r.reservation_time) - wanted) < timedelta(hours=2)), None)
+
+        if clash:
+            flash(f"This table is already booked at {clash.reservation_time.strftime('%I:%M %p')} on "
+                  f"{clash.reservation_date.strftime('%d %b')}. Choose a time at least 2 hours apart.", "danger")
             return render_template('reservation_form.html', tables=available_tables)
 
         # 3. Create Reservation

@@ -2,6 +2,7 @@ import os
 from app import create_app
 from models import db, DiningTable, Staff, Branch, Role
 from sqlalchemy import text
+from werkzeug.security import generate_password_hash
 
 app = create_app()
 
@@ -46,7 +47,7 @@ def setup_single_branch():
             branch_id=1,
             role_id=1,
             username="admin",
-            password_hash="admin123",
+            password_hash=generate_password_hash("admin123"),
             first_name="Admin"
         )
         db.session.add(admin)
@@ -58,7 +59,7 @@ def setup_single_branch():
                 branch_id=1,
                 role_id=5,
                 username=f"waiter{i-1}",
-                password_hash=f"waiter{i-1}",
+                password_hash=generate_password_hash(f"waiter{i-1}"),
                 first_name=f"Waiter {i-1}"
             )
             db.session.add(waiter)

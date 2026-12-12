@@ -1,8 +1,17 @@
 from flask import Blueprint, render_template, request, session, redirect, url_for, flash
 from flask_login import login_required
+import re
+
 from models import db, Customer, RewardTier
 
 customers_bp = Blueprint('customers', __name__, url_prefix='/customers')
+
+PHONE_MESSAGE = "Phone number must be exactly 11 digits, numbers only (for example 03011234567)."
+
+
+def is_valid_phone(phone):
+    """A customer phone number is exactly 11 digits."""
+    return bool(re.fullmatch(r'[0-9]{11}', phone or ''))
 
 @customers_bp.route('/')
 @login_required
@@ -15,8 +24,12 @@ def list_customers():
 def register():
     if request.method == 'POST':
         name = request.form.get('name')
-        phone = request.form.get('phone')
-        
+        phone = (request.form.get('phone') or '').strip()
+
+        if not is_valid_phone(phone):
+            flash(PHONE_MESSAGE, "danger")
+            return render_template('register_customer.html')
+
         # Check if phone already exists
         existing = Customer.query.filter_by(phone=phone).first()
         if existing:

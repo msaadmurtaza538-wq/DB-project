@@ -1,0 +1,13 @@
+{% macro status(value) -%}
+    {%- set tones = {'Available': 'success', 'Served': 'success', 'Completed': 'success', 'Paid': 'success', 'In stock': 'success',
+                     'Preparing': 'warning', 'Cooking': 'warning', 'Reserved': 'warning',
+                     'Occupied': 'danger', 'Cancelled': 'danger', 'Low stock': 'danger'} -%}
+    <span class="badge-status tone-{{ tones.get(value, 'neutral') }}">{{ value }}</span>
+{%- endmacro %}
+
+{% macro search(target, label) -%}
+    <div class="search">
+        <i class="ti ti-search" aria-hidden="true"></i>
+        <input type="search" class="form-control" data-search="{{ target }}" placeholder="{{ label }}" aria-label="{{ label }}">
+    </div>
+{%- endmacro %}
