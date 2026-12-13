@@ -78,7 +78,8 @@ CREATE TABLE `MENU_ITEM` (
   `rating`       INT DEFAULT 0,
   PRIMARY KEY (`menu_item_id`),
   UNIQUE KEY (`item_name`),
-  CONSTRAINT `menu_item_chk_1` CHECK (`rating` >= 0 AND `rating` <= 5)
+  CONSTRAINT `menu_item_chk_1` CHECK (`rating` >= 0 AND `rating` <= 5),
+  CONSTRAINT `menu_item_chk_2` CHECK (`base_price` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 1.8 Staff
@@ -116,6 +117,7 @@ CREATE TABLE `DINING_TABLE` (
   `seating_capacity`  INT NOT NULL,
   `table_state`       VARCHAR(20) NOT NULL,
   PRIMARY KEY (`table_id`),
+  UNIQUE KEY (`branch_id`, `table_number`),
   FOREIGN KEY (`branch_id`) REFERENCES `Branch`(`branch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -146,11 +148,11 @@ CREATE TABLE `INVENTORY_ITEM` (
   `supplier_id`      INT NOT NULL,
   `quantity_on_hand` DECIMAL(10,2) NOT NULL,
   PRIMARY KEY (`inventory_id`, `ingredient_id`),
-  KEY `idx_inv_lookup` (`inventory_id`, `ingredient_id`),
   KEY `idx_low_stock_search` (`quantity_on_hand`),
   FOREIGN KEY (`inventory_id`)   REFERENCES `BRANCH_INVENTORY`(`inventory_id`),
   FOREIGN KEY (`ingredient_id`)  REFERENCES `INGREDIENT_CATALOG`(`ingredient_id`),
-  FOREIGN KEY (`supplier_id`)    REFERENCES `SUPPLIER`(`supplier_id`)
+  FOREIGN KEY (`supplier_id`)    REFERENCES `SUPPLIER`(`supplier_id`),
+  CONSTRAINT `inventory_item_chk_1` CHECK (`quantity_on_hand` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 1.14 Recipe
@@ -160,6 +162,7 @@ CREATE TABLE `RECIPE` (
   `ingredient_id`    INT NOT NULL,
   `default_quantity` DECIMAL(10,2) NOT NULL,
   PRIMARY KEY (`recipe_id`),
+  UNIQUE KEY (`menu_item_id`, `ingredient_id`),
   FOREIGN KEY (`menu_item_id`)  REFERENCES `MENU_ITEM`(`menu_item_id`),
   FOREIGN KEY (`ingredient_id`) REFERENCES `INGREDIENT_CATALOG`(`ingredient_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -175,7 +178,8 @@ CREATE TABLE `RESERVATION` (
   PRIMARY KEY (`reservation_id`),
   KEY `idx_res_table_lookup` (`table_id`, `reservation_date`),
   FOREIGN KEY (`customer_id`) REFERENCES `CUSTOMER`(`customer_id`),
-  FOREIGN KEY (`table_id`)    REFERENCES `DINING_TABLE`(`table_id`)
+  FOREIGN KEY (`table_id`)    REFERENCES `DINING_TABLE`(`table_id`),
+  CONSTRAINT `reservation_chk_1` CHECK (`party_size` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 1.16 Order
@@ -206,7 +210,8 @@ CREATE TABLE `ORDER_ITEM` (
   `unit_price`    DECIMAL(10,2) NOT NULL,
   PRIMARY KEY (`order_item_id`),
   FOREIGN KEY (`order_id`)     REFERENCES `ORDER`(`order_id`),
-  FOREIGN KEY (`menu_item_id`) REFERENCES `MENU_ITEM`(`menu_item_id`)
+  FOREIGN KEY (`menu_item_id`) REFERENCES `MENU_ITEM`(`menu_item_id`),
+  CONSTRAINT `order_item_chk_1` CHECK (`quantity` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 1.18 Menu Ingredient Substitution (Per-Dish Swap Rules)
@@ -240,7 +245,7 @@ CREATE TABLE `ORDER_ITEM_MODIFICATION` (
 CREATE TABLE `PAYMENT` (
   `payment_id`        INT NOT NULL AUTO_INCREMENT,
   `order_id`          INT NOT NULL,
-  `customer_id`       INT NOT NULL,
+  `customer_id`       INT DEFAULT NULL,
   `payment_method`    VARCHAR(20) NOT NULL,
   `subtotal_amount`   DECIMAL(10,2) NOT NULL,
   `discount_applied`  DECIMAL(10,2) DEFAULT 0.00,
@@ -282,7 +287,7 @@ DELIMITER //
 CREATE FUNCTION GetBranchOrderCount(p_branch_id INT, p_date DATE)
 RETURNS INT
 READS SQL DATA
-DETERMINISTIC
+NOT DETERMINISTIC
 BEGIN
     DECLARE v_count INT;
     SELECT COUNT(*) INTO v_count
@@ -295,7 +300,7 @@ END //
 CREATE FUNCTION GetBranchRevenue(p_branch_id INT, p_date DATE)
 RETURNS DECIMAL(10,2)
 READS SQL DATA
-DETERMINISTIC
+NOT DETERMINISTIC
 BEGIN
     DECLARE v_rev DECIMAL(10,2);
     SELECT COALESCE(SUM(p.final_amount), 0.0) INTO v_rev
@@ -309,7 +314,7 @@ END //
 CREATE FUNCTION GetBranchAvgOrderValue(p_branch_id INT, p_date DATE)
 RETURNS DECIMAL(10,2)
 READS SQL DATA
-DETERMINISTIC
+NOT DETERMINISTIC
 BEGIN
     DECLARE v_avg DECIMAL(10,2);
     SELECT COALESCE(AVG(p.final_amount), 0.0) INTO v_avg
@@ -323,7 +328,7 @@ END //
 CREATE FUNCTION GetTodayOrderCount(p_branch_id INT) 
 RETURNS INT
 READS SQL DATA
-DETERMINISTIC
+NOT DETERMINISTIC
 BEGIN
     DECLARE order_count INT;
     SELECT COUNT(*) INTO order_count
@@ -337,7 +342,7 @@ END //
 CREATE FUNCTION GetBranchLowStockCount(p_branch_id INT)
 RETURNS INT
 READS SQL DATA
-DETERMINISTIC
+NOT DETERMINISTIC
 BEGIN
     DECLARE v_count INT;
     SELECT COUNT(*) INTO v_count
@@ -356,6 +361,11 @@ END //
 
 CREATE PROCEDURE CompleteOrderAndDeductStock(IN p_order_id INT)
 BEGIN
+    -- 0. Stop if this order was already completed (otherwise stock is deducted twice)
+    IF (SELECT order_state FROM `ORDER` WHERE order_id = p_order_id) = 'Completed' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order is already completed';
+    END IF;
+
     -- 1. Deduct Stock based on Recipe
     UPDATE INVENTORY_ITEM ii
     INNER JOIN BRANCH_INVENTORY bi ON ii.inventory_id = bi.inventory_id
