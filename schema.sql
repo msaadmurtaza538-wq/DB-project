@@ -36,9 +36,7 @@ CREATE TABLE  INGREDIENT_CATALOG (
     ingredient_id INT PRIMARY KEY auto_increment,
     ingredient_name VARCHAR(100) UNIQUE NOT NULL,
     measurement_unit VARCHAR(20) NOT NULL,
-    global_min_threshold DECIMAL(10,2) NOT NULL,
-    substitution_category VARCHAR(50),
-    add_on_price DECIMAL(10,2) NOT NULL DEFAULT 0.00
+    global_min_threshold DECIMAL(10,2) NOT NULL
 ) ;
 
 CREATE TABLE  SUPPLIER (
@@ -58,8 +56,7 @@ CREATE TABLE  CAMPAIGN (
 CREATE TABLE  MENU_ITEM (
     menu_item_id INT PRIMARY KEY auto_increment,
     item_name VARCHAR(100) UNIQUE NOT NULL,
-    base_price DECIMAL(10,2) NOT NULL,
-    rating INT DEFAULT 0 CHECK (rating >= 0 AND rating <= 5)
+    base_price DECIMAL(10,2) NOT NULL
 ) ;
 
 -- ==========================================
@@ -96,13 +93,6 @@ CREATE TABLE  DINING_TABLE (
     FOREIGN KEY (branch_id) REFERENCES Branch(branch_id)
 ) ;
 
-CREATE TABLE  FURNITURE (
-    furniture_id INT PRIMARY KEY auto_increment,
-    branch_id INT NOT NULL,
-    type VARCHAR(50) NOT NULL,
-    FOREIGN KEY (branch_id) REFERENCES Branch(branch_id)
-) ;
-
 -- ==========================================
 -- 3. JUNCTION & TRANSACTION TABLES
 -- ==========================================
@@ -110,7 +100,6 @@ CREATE TABLE  FURNITURE (
 CREATE TABLE  BRANCH_INVENTORY (
     inventory_id INT PRIMARY KEY auto_increment,
     branch_id INT UNIQUE NOT NULL,
-    manager_notes TEXT,
     last_updated DATETIME,
     FOREIGN KEY (branch_id) REFERENCES Branch(branch_id)
 ) ;

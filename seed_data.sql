@@ -44,16 +44,16 @@ INSERT INTO REWARD_TIER VALUES
 -- 4. INGREDIENT_CATALOG
 -- =========================
 INSERT INTO INGREDIENT_CATALOG VALUES
-(1,'Chicken','kg',5,'Meat',200),
-(2,'Beef','kg',5,'Meat',250),
-(3,'Mutton','kg',3,'Meat',400),
-(4,'Rice','kg',10,'Grain',50),
-(5,'Flour','kg',8,'Grain',30),
-(6,'Yogurt','litre',5,'Dairy',40),
-(7,'Butter','kg',2,'Dairy',100),
-(8,'Green Chili','g',300,'Vegetable',10),
-(9,'Tomato','kg',6,'Vegetable',20),
-(10,'Spices','g',500,'Spice',25);
+(1,'Chicken','kg',5),
+(2,'Beef','kg',5),
+(3,'Mutton','kg',3),
+(4,'Rice','kg',10),
+(5,'Flour','kg',8),
+(6,'Yogurt','litre',5),
+(7,'Butter','kg',2),
+(8,'Green Chili','g',300),
+(9,'Tomato','kg',6),
+(10,'Spices','g',500);
 
 -- =========================
 -- 5. SUPPLIER
@@ -89,16 +89,16 @@ INSERT INTO CAMPAIGN VALUES
 -- 7. MENU_ITEM
 -- =========================
 INSERT INTO MENU_ITEM VALUES
-(1,'Chicken Biryani',450,5),
-(2,'Beef Biryani',500,5),
-(3,'Mutton Karahi',1200,5),
-(4,'Chicken Karahi',900,4),
-(5,'Chicken Handi',850,4),
-(6,'Nihari',600,5),
-(7,'Haleem',350,4),
-(8,'Seekh Kabab',400,5),
-(9,'Paratha Roll',250,4),
-(10,'Kheer',200,5);
+(1,'Chicken Biryani',450),
+(2,'Beef Biryani',500),
+(3,'Mutton Karahi',1200),
+(4,'Chicken Karahi',900),
+(5,'Chicken Handi',850),
+(6,'Nihari',600),
+(7,'Haleem',350),
+(8,'Seekh Kabab',400),
+(9,'Paratha Roll',250),
+(10,'Kheer',200);
 
 -- =========================
 -- 8. STAFF (24)
@@ -170,24 +170,15 @@ INSERT INTO DINING_TABLE VALUES
 (32,3,10,6,'Occupied'),(33,3,0,0,'Virtual');
 
 -- =========================
--- 11. FURNITURE
--- =========================
-INSERT INTO FURNITURE VALUES
-(1,1,'Chair'),(2,1,'Table'),(3,1,'Sofa'),
-(4,2,'Chair'),(5,2,'Table'),(6,2,'Sofa'),
-(7,3,'Chair'),(8,3,'Table'),(9,3,'Sofa'),
-(10,1,'Table');
-
--- =========================
--- 12. BRANCH_INVENTORY
+-- 11. BRANCH_INVENTORY
 -- =========================
 INSERT INTO BRANCH_INVENTORY VALUES
-(1,1,'OK','2026-05-01'),
-(2,2,'OK','2026-05-01'),
-(3,3,'OK','2026-05-01');
+(1,1,'2026-05-01'),
+(2,2,'2026-05-01'),
+(3,3,'2026-05-01');
 
 -- =========================
--- 13. INVENTORY_ITEM
+-- 12. INVENTORY_ITEM
 -- =========================
 INSERT INTO INVENTORY_ITEM VALUES
 (1,1,1,20),(1,2,2,15),(1,3,3,10),
@@ -195,7 +186,7 @@ INSERT INTO INVENTORY_ITEM VALUES
 (3,7,7,12),(3,8,8,8),(3,9,9,30),(3,10,10,60);
 
 -- =========================
--- 14. RECIPE
+-- 13. RECIPE
 -- =========================
 INSERT INTO RECIPE VALUES
 (1,1,1,0.5),(2,1,4,0.3),
@@ -205,7 +196,7 @@ INSERT INTO RECIPE VALUES
 (9,8,2,0.2),(10,10,6,0.2);
 
 -- =========================
--- 15. RESERVATION
+-- 14. RESERVATION
 -- =========================
 INSERT INTO RESERVATION VALUES
 (1,1,1,'2026-05-02','19:00:00',4),
@@ -220,7 +211,7 @@ INSERT INTO RESERVATION VALUES
 (10,10,33,'2026-05-06','20:00:00',4);
 
 -- =========================
--- 16. ORDER
+-- 15. ORDER
 -- =========================
 INSERT INTO `ORDER` VALUES
 (1,1,3,1,1,'2026-05-02 19:10:00','Completed','Dine-In',900),
@@ -235,7 +226,7 @@ INSERT INTO `ORDER` VALUES
 (10,33,12,3,NULL,'2026-05-06 21:30:00','Completed','Dine-In',800);
 
 -- =========================
--- 17. ORDER_ITEM
+-- 16. ORDER_ITEM
 -- =========================
 INSERT INTO ORDER_ITEM VALUES
 (1,1,1,2,450),(2,2,3,1,1200),(3,3,5,1,850),
@@ -243,7 +234,7 @@ INSERT INTO ORDER_ITEM VALUES
 (7,7,7,1,350),(8,8,2,1,500),(9,9,3,1,1200),(10,10,6,1,600);
 
 -- =========================
--- 18. MENU_INGREDIENT_SUBSTITUTION
+-- 17. MENU_INGREDIENT_SUBSTITUTION
 -- =========================
 
 INSERT INTO MENU_INGREDIENT_SUBSTITUTION VALUES
@@ -253,7 +244,7 @@ INSERT INTO MENU_INGREDIENT_SUBSTITUTION VALUES
 (8,8,2,3,100),(9,9,5,4,40),(10,10,6,7,60);
 
 -- =========================
--- 19. ORDER_ITEM_MODIFICATION
+-- 18. ORDER_ITEM_MODIFICATION
 -- =========================
 INSERT INTO ORDER_ITEM_MODIFICATION VALUES
 (1,1,NULL,8,1,10),(2,2,9,NULL,1,0),
@@ -263,7 +254,7 @@ INSERT INTO ORDER_ITEM_MODIFICATION VALUES
 (9,9,NULL,8,1,10),(10,10,9,NULL,1,0);
 
 -- =========================
--- 20. PAYMENT
+-- 19. PAYMENT
 -- =========================
 INSERT INTO PAYMENT VALUES
 (1,1,1,'Cash',900,50,850,'2026-05-02 19:30:00'),

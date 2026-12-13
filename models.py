@@ -31,8 +31,6 @@ class IngredientCatalog(db.Model):
     ingredient_name = db.Column(db.String(100), unique=True, nullable=False)
     measurement_unit = db.Column(db.String(20), nullable=False)
     global_min_threshold = db.Column(db.Numeric(10, 2), nullable=False)
-    substitution_category = db.Column(db.String(50))
-    add_on_price = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
 
 class Supplier(db.Model):
     __tablename__ = 'SUPPLIER'
@@ -53,7 +51,6 @@ class MenuItem(db.Model):
     menu_item_id = db.Column(db.Integer, primary_key=True)
     item_name = db.Column(db.String(100), unique=True, nullable=False)
     base_price = db.Column(db.Numeric(10, 2), nullable=False)
-    rating = db.Column(db.Integer, default=0)
 
 class Staff(db.Model, UserMixin):
     __tablename__ = 'STAFF'
@@ -91,17 +88,10 @@ class DiningTable(db.Model):
     
     branch = db.relationship('Branch', backref='tables')
 
-class Furniture(db.Model):
-    __tablename__ = 'FURNITURE'
-    furniture_id = db.Column(db.Integer, primary_key=True)
-    branch_id = db.Column(db.Integer, db.ForeignKey('Branch.branch_id'), nullable=False)
-    type = db.Column(db.String(50), nullable=False)
-
 class BranchInventory(db.Model):
     __tablename__ = 'BRANCH_INVENTORY'
     inventory_id = db.Column(db.Integer, primary_key=True)
     branch_id = db.Column(db.Integer, db.ForeignKey('Branch.branch_id'), unique=True, nullable=False)
-    manager_notes = db.Column(db.Text)
     last_updated = db.Column(db.DateTime)
     
     branch = db.relationship('Branch', backref='inventory')

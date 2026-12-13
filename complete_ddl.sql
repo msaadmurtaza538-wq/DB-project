@@ -45,8 +45,6 @@ CREATE TABLE `INGREDIENT_CATALOG` (
   `ingredient_name`        VARCHAR(100) NOT NULL,
   `measurement_unit`       VARCHAR(20) NOT NULL,
   `global_min_threshold`   DECIMAL(10,2) NOT NULL,
-  `substitution_category`  VARCHAR(50) DEFAULT NULL,
-  `add_on_price`           DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   PRIMARY KEY (`ingredient_id`),
   UNIQUE KEY (`ingredient_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -75,10 +73,8 @@ CREATE TABLE `MENU_ITEM` (
   `menu_item_id` INT NOT NULL,
   `item_name`    VARCHAR(100) NOT NULL,
   `base_price`   DECIMAL(10,2) NOT NULL,
-  `rating`       INT DEFAULT 0,
   PRIMARY KEY (`menu_item_id`),
   UNIQUE KEY (`item_name`),
-  CONSTRAINT `menu_item_chk_1` CHECK (`rating` >= 0 AND `rating` <= 5),
   CONSTRAINT `menu_item_chk_2` CHECK (`base_price` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -121,27 +117,17 @@ CREATE TABLE `DINING_TABLE` (
   FOREIGN KEY (`branch_id`) REFERENCES `Branch`(`branch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 1.11 Furniture
-CREATE TABLE `FURNITURE` (
-  `furniture_id` INT NOT NULL,
-  `branch_id`    INT NOT NULL,
-  `type`         VARCHAR(50) NOT NULL,
-  PRIMARY KEY (`furniture_id`),
-  FOREIGN KEY (`branch_id`) REFERENCES `Branch`(`branch_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- 1.12 Branch Inventory (Master)
+-- 1.11 Branch Inventory (Master)
 CREATE TABLE `BRANCH_INVENTORY` (
   `inventory_id`   INT NOT NULL,
   `branch_id`      INT NOT NULL,
-  `manager_notes`  TEXT,
   `last_updated`   DATETIME DEFAULT NULL,
   PRIMARY KEY (`inventory_id`),
   UNIQUE KEY (`branch_id`),
   FOREIGN KEY (`branch_id`) REFERENCES `Branch`(`branch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 1.13 Inventory Item (Detail)
+-- 1.12 Inventory Item (Detail)
 CREATE TABLE `INVENTORY_ITEM` (
   `inventory_id`     INT NOT NULL,
   `ingredient_id`    INT NOT NULL,
@@ -155,7 +141,7 @@ CREATE TABLE `INVENTORY_ITEM` (
   CONSTRAINT `inventory_item_chk_1` CHECK (`quantity_on_hand` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 1.14 Recipe
+-- 1.13 Recipe
 CREATE TABLE `RECIPE` (
   `recipe_id`        INT NOT NULL,
   `menu_item_id`     INT NOT NULL,
@@ -167,7 +153,7 @@ CREATE TABLE `RECIPE` (
   FOREIGN KEY (`ingredient_id`) REFERENCES `INGREDIENT_CATALOG`(`ingredient_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 1.15 Reservation
+-- 1.14 Reservation
 CREATE TABLE `RESERVATION` (
   `reservation_id`   INT NOT NULL AUTO_INCREMENT,
   `customer_id`      INT NOT NULL,
@@ -182,7 +168,7 @@ CREATE TABLE `RESERVATION` (
   CONSTRAINT `reservation_chk_1` CHECK (`party_size` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 1.16 Order
+-- 1.15 Order
 CREATE TABLE `ORDER` (
   `order_id`        INT NOT NULL AUTO_INCREMENT,
   `table_id`        INT NOT NULL,
@@ -201,7 +187,7 @@ CREATE TABLE `ORDER` (
   FOREIGN KEY (`campaign_id`) REFERENCES `CAMPAIGN`(`campaign_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 1.17 Order Item
+-- 1.16 Order Item
 CREATE TABLE `ORDER_ITEM` (
   `order_item_id` INT NOT NULL AUTO_INCREMENT,
   `order_id`      INT NOT NULL,
@@ -214,7 +200,7 @@ CREATE TABLE `ORDER_ITEM` (
   CONSTRAINT `order_item_chk_1` CHECK (`quantity` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 1.18 Menu Ingredient Substitution (Per-Dish Swap Rules)
+-- 1.17 Menu Ingredient Substitution (Per-Dish Swap Rules)
 CREATE TABLE `MENU_INGREDIENT_SUBSTITUTION` (
   `substitution_id`          INT NOT NULL AUTO_INCREMENT,
   `menu_item_id`             INT NOT NULL,
@@ -227,7 +213,7 @@ CREATE TABLE `MENU_INGREDIENT_SUBSTITUTION` (
   FOREIGN KEY (`replacement_ingredient_id`) REFERENCES `INGREDIENT_CATALOG`(`ingredient_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 1.19 Order Item Modification
+-- 1.18 Order Item Modification
 CREATE TABLE `ORDER_ITEM_MODIFICATION` (
   `modification_id`       INT NOT NULL AUTO_INCREMENT,
   `order_item_id`         INT NOT NULL,
@@ -241,7 +227,7 @@ CREATE TABLE `ORDER_ITEM_MODIFICATION` (
   FOREIGN KEY (`added_ingredient_id`)   REFERENCES `INGREDIENT_CATALOG`(`ingredient_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 1.20 Payment
+-- 1.19 Payment
 CREATE TABLE `PAYMENT` (
   `payment_id`        INT NOT NULL AUTO_INCREMENT,
   `order_id`          INT NOT NULL,

@@ -36,9 +36,7 @@ CREATE TABLE IF NOT EXISTS INGREDIENT_CATALOG (
     ingredient_id INT PRIMARY KEY AUTO_INCREMENT,
     ingredient_name VARCHAR(100) UNIQUE NOT NULL,
     measurement_unit VARCHAR(20) NOT NULL,
-    global_min_threshold DECIMAL(10,2) NOT NULL,
-    substitution_category VARCHAR(50),
-    add_on_price DECIMAL(10,2) NOT NULL DEFAULT 0.00
+    global_min_threshold DECIMAL(10,2) NOT NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS SUPPLIER (
@@ -58,8 +56,7 @@ CREATE TABLE IF NOT EXISTS CAMPAIGN (
 CREATE TABLE IF NOT EXISTS MENU_ITEM (
     menu_item_id INT PRIMARY KEY AUTO_INCREMENT,
     item_name VARCHAR(100) UNIQUE NOT NULL,
-    base_price DECIMAL(10,2) NOT NULL,
-    rating INT DEFAULT 0 CHECK (rating >= 0 AND rating <= 5)
+    base_price DECIMAL(10,2) NOT NULL
 ) ENGINE=InnoDB;
 
 -- ==========================================
@@ -96,13 +93,6 @@ CREATE TABLE IF NOT EXISTS DINING_TABLE (
     FOREIGN KEY (branch_id) REFERENCES Branch(branch_id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS FURNITURE (
-    furniture_id INT PRIMARY KEY AUTO_INCREMENT,
-    branch_id INT NOT NULL,
-    type VARCHAR(50) NOT NULL,
-    FOREIGN KEY (branch_id) REFERENCES Branch(branch_id)
-) ENGINE=InnoDB;
-
 -- ==========================================
 -- 3. JUNCTION & TRANSACTION TABLES
 -- ==========================================
@@ -110,7 +100,6 @@ CREATE TABLE IF NOT EXISTS FURNITURE (
 CREATE TABLE IF NOT EXISTS BRANCH_INVENTORY (
     inventory_id INT PRIMARY KEY AUTO_INCREMENT,
     branch_id INT UNIQUE NOT NULL,
-    manager_notes TEXT,
     last_updated DATETIME,
     FOREIGN KEY (branch_id) REFERENCES Branch(branch_id)
 ) ENGINE=InnoDB;
@@ -402,7 +391,6 @@ TRUNCATE TABLE BRANCH_INVENTORY;
 TRUNCATE TABLE RECIPE;
 TRUNCATE TABLE STAFF;
 TRUNCATE TABLE DINING_TABLE;
-TRUNCATE TABLE FURNITURE;
 TRUNCATE TABLE Branch;
 TRUNCATE TABLE MENU_ITEM;
 TRUNCATE TABLE INGREDIENT_CATALOG;
@@ -431,8 +419,8 @@ INSERT INTO DINING_TABLE VALUES
 (34, 4, 1, 4, 'Available'), (35, 4, 2, 4, 'Available'), (36, 4, 3, 2, 'Available'), (37, 4, 4, 4, 'Available'), (38, 4, 5, 4, 'Available'), (39, 4, 6, 2, 'Available'), (40, 4, 7, 4, 'Available'), (41, 4, 8, 4, 'Available'), (42, 4, 9, 2, 'Available'), (43, 4, 10, 4, 'Available'), (44, 4, 0, 0, 'Virtual');
 
 -- 9.4 Ingredients & Menu
-INSERT INTO INGREDIENT_CATALOG VALUES (1, 'Mutton', 'kg', 20, 'Proteins', 1500.00), (2, 'Chicken', 'kg', 30, 'Proteins', 600.00), (3, 'Basmati Rice', 'kg', 50, 'Grains', 350.00), (4, 'Yogurt', 'kg', 10, 'Dairy', 180.00), (5, 'Ghee', 'kg', 5, 'Fats', 600.00), (6, 'Masala Mix', 'kg', 5, 'Spices', 200.00), (7, 'Naan Dough', 'pcs', 100, 'Bread', 20.00);
-INSERT INTO MENU_ITEM VALUES (1, 'Mutton Karahi', 1800.00, 0), (2, 'Chicken Biryani', 450.00, 0), (3, 'Seekh Kabab (4 pcs)', 600.00, 0), (4, 'Roghn Naan', 60.00, 0);
+INSERT INTO INGREDIENT_CATALOG VALUES (1, 'Mutton', 'kg', 20), (2, 'Chicken', 'kg', 30), (3, 'Basmati Rice', 'kg', 50), (4, 'Yogurt', 'kg', 10), (5, 'Ghee', 'kg', 5), (6, 'Masala Mix', 'kg', 5), (7, 'Naan Dough', 'pcs', 100);
+INSERT INTO MENU_ITEM VALUES (1, 'Mutton Karahi', 1800.00), (2, 'Chicken Biryani', 450.00), (3, 'Seekh Kabab (4 pcs)', 600.00), (4, 'Roghn Naan', 60.00);
 
 -- 9.5 Ingredient Substitution Rules (Granular)
 INSERT INTO MENU_INGREDIENT_SUBSTITUTION (menu_item_id, original_ingredient_id, replacement_ingredient_id, extra_cost) VALUES 
@@ -440,7 +428,7 @@ INSERT INTO MENU_INGREDIENT_SUBSTITUTION (menu_item_id, original_ingredient_id, 
 (2, 2, 1, 150.00); -- Biryani: Chicken to Mutton (+150)
 
 -- 9.6 Inventory & Recipes
-INSERT INTO BRANCH_INVENTORY VALUES (1, 1, 'Fresh Stock', NOW());
+INSERT INTO BRANCH_INVENTORY VALUES (1, 1, NOW());
 INSERT INTO SUPPLIER VALUES (1, 'Punjab Meats', 'Aslam', '0321-1234567');
 INSERT INTO INVENTORY_ITEM VALUES (1, 1, 1, 50), (1, 2, 1, 100);
 INSERT INTO RECIPE VALUES (1, 1, 1, 0.5), (5, 2, 2, 0.25);
