@@ -24,7 +24,7 @@ def login():
                 flash(f'Access Denied: You are not authorized for Branch {branch_id}.', 'danger')
                 return redirect(url_for('auth.login'))
 
-            # Restrict login to Management, Chefs, Waiters, and Cashiers
+            # Restrict login to Management, Chefs, Waiters
             if user.role_id not in [1, 2, 3, 4, 5, 6]:
                 flash('Access Denied: You do not have permission to log in here.', 'danger')
                 return redirect(url_for('auth.login'))

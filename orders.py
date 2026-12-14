@@ -53,7 +53,7 @@ def find_stock_shortage(branch_id, cart):
 @login_required
 def table_map():
     # Waiters, Managers, Assistant Managers, Cashiers can see this
-    if session.get('role_id') in [3, 4, 7, 9]: # Chef, Cleaner, Rider cannot see table map
+    if session.get('role_id') in [3, 4, 7, 9]: # Chef cannot see table map
         flash("Unauthorized access.", "danger")
         return redirect(url_for('index'))
         
