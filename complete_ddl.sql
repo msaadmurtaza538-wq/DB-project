@@ -267,6 +267,28 @@ WHERE o.order_state IN ('Pending', 'Preparing', 'Served');
 -- 3. FUNCTIONS
 -- ============================================================
 
+-- 1. Dishes sold in each branch (used for "Top 5 dishes")
+CREATE OR REPLACE VIEW vw_top_dishes AS
+SELECT o.branch_id,
+       m.item_name,
+       SUM(oi.quantity) AS total_sold
+FROM `ORDER` o
+JOIN ORDER_ITEM oi ON oi.order_id = o.order_id
+JOIN MENU_ITEM m   ON m.menu_item_id = oi.menu_item_id
+GROUP BY o.branch_id, m.item_name;
+
+-- 2. Orders and revenue handled by each waiter (role_id 5)
+CREATE OR REPLACE VIEW vw_waiter_performance AS
+SELECT o.branch_id,
+       s.staff_id,
+       s.first_name,
+       COUNT(o.order_id) AS orders_handled,
+       SUM(o.subtotal)   AS total_revenue
+FROM `ORDER` o
+JOIN STAFF s ON s.staff_id = o.staff_id
+WHERE s.role_id = 5
+GROUP BY o.branch_id, s.staff_id, s.first_name;
+
 DELIMITER //
 
 -- 3.1 Get Branch Order Count for a date
@@ -338,6 +360,22 @@ BEGIN
     WHERE bi.branch_id = p_branch_id
       AND ii.quantity_on_hand <= ic.global_min_threshold;
     RETURN v_count;
+END //
+
+-- Discount for a customer's reward tier
+CREATE FUNCTION GetDiscountAmount(p_customer_id INT, p_subtotal DECIMAL(10,2))
+RETURNS DECIMAL(10,2)
+READS SQL DATA
+BEGIN
+    DECLARE v_rate DECIMAL(5,2);
+
+    SET v_rate = (SELECT t.discount_per_point
+                  FROM CUSTOMER c
+                  JOIN REWARD_TIER t ON t.tier_id = c.tier_id
+                  WHERE c.customer_id = p_customer_id);
+
+    -- No customer or no tier means no discount
+    RETURN ROUND(p_subtotal * COALESCE(v_rate, 0), 2);
 END //
 
 
