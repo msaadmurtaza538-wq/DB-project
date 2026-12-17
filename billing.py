@@ -19,21 +19,28 @@ def checkout(order_id):
         flash('This order has already been paid and completed.', 'warning')
         return redirect(url_for('orders.table_map'))
 
+    if order.order_state != 'Served':
+        flash(f'Payment can only be taken when the order is Served (current state: {order.order_state}).', 'warning')
+        return redirect(url_for('orders.table_map'))
+
     if request.method == 'POST':
-        customer_phone = request.form.get('customer_phone')
+        customer_phone = (request.form.get('customer_phone') or '').strip()
         payment_method = request.form.get('payment_method')
         
-        customer = Customer.query.filter_by(phone=customer_phone).first()
-        if not customer:
-            flash('Customer not found. Please register first.', 'danger')
-            return redirect(url_for('billing.checkout', order_id=order_id))
+        customer = None
+        if customer_phone:
+            customer = Customer.query.filter_by(phone=customer_phone).first()
+            if not customer:
+                flash('Customer not found. Check the phone number or leave it blank for guest checkout.', 'danger')
+                return redirect(url_for('billing.checkout', order_id=order_id))
             
         discount_applied = 0.00
-        tier = RewardTier.query.get(customer.tier_id)
-        if tier:
-            # Assuming discount_per_point is a percentage or fixed amount
-            # The schema describes discount_per_point as DECIMAL(5,2). Let's treat it as percentage discount e.g. 0.05 is 5%
-            discount_applied = float(order.subtotal) * float(tier.discount_per_point)
+        if customer:
+            tier = RewardTier.query.get(customer.tier_id)
+            if tier:
+                # Assuming discount_per_point is a percentage or fixed amount
+                # The schema describes discount_per_point as DECIMAL(5,2). Let's treat it as percentage discount e.g. 0.05 is 5%
+                discount_applied = float(order.subtotal) * float(tier.discount_per_point)
             
         final_amount = float(order.subtotal) - discount_applied
         
@@ -42,12 +49,12 @@ def checkout(order_id):
             # Create Payment record
             payment = Payment(
                 order_id=order.order_id,
-                customer_id=customer.customer_id,
+                customer_id=customer.customer_id if customer else None,
                 payment_method=payment_method,
                 subtotal_amount=order.subtotal,
                 discount_applied=discount_applied,
                 final_amount=final_amount,
-                payment_timestamp=datetime.utcnow()
+                payment_timestamp=datetime.now()
             )
             db.session.add(payment)
             db.session.flush() # ensure payment is staged
@@ -59,9 +66,12 @@ def checkout(order_id):
             
             db.session.commit()
             
-            # The trg_after_payment_insert trigger handles total_points update
-            points_earned = int(final_amount // 10)
-            flash(f'Payment Successful! Customer earned {points_earned} loyalty points.', 'success')
+            if customer:
+                # The trg_after_payment_insert trigger handles total_points update
+                points_earned = int(final_amount // 10)
+                flash(f'Payment Successful! Customer earned {points_earned} loyalty points.', 'success')
+            else:
+                flash('Payment Successful! (Guest order)', 'success')
             return redirect(url_for('orders.table_map'))
             
         except Exception as e:

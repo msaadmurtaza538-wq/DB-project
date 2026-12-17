@@ -46,7 +46,7 @@
             {{ nav_link('index', 'layout-dashboard', 'Dashboard') }}
 
             {% if session.get('role_id') in [1, 2, 5, 6] %}{# Manager, Assistant, Waiter, Cashier #}
-                {{ nav_link('orders.table_map', 'armchair', 'Tables and orders', ['orders.order_entry', 'billing.checkout']) }}
+                {{ nav_link('orders.table_map', 'armchair', 'Tables and orders', ['orders.order_entry', 'orders.customer_check', 'billing.checkout']) }}
                 {{ nav_link('reservations.list_reservations', 'calendar', 'Reservations', ['reservations.new_reservation']) }}
                 {{ nav_link('customers.list_customers', 'users', 'Customers', ['customers.register']) }}
             {% endif %}
@@ -60,6 +60,7 @@
             {% endif %}
 
             {% if session.get('role_id') in [1, 2] %}{# Management only #}
+                {{ nav_link('orders.manage_menu', 'tools-kitchen-2', 'Menu & dishes') }}
                 {{ nav_link('reports.dashboard', 'chart-bar', 'Reports') }}
             {% endif %}
         </div>

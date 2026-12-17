@@ -26,7 +26,12 @@
             {{ seats(table.seating_capacity) }}
             <div class="d-grid gap-2">
                 <a href="{{ url_for('orders.order_entry', table_id=table.table_id) }}" class="btn btn-secondary btn-sm">Add items</a>
-                <a href="{{ url_for('orders.checkout_table', table_id=table.table_id) }}" class="btn btn-secondary btn-sm">Check out</a>
+                {% set tbl_order = active_orders_by_table.get(table.table_id) %}
+                {% if tbl_order and tbl_order.order_state == 'Served' %}
+                <a href="{{ url_for('orders.checkout_table', table_id=table.table_id) }}" class="btn btn-primary btn-sm">Check out</a>
+                {% elif tbl_order %}
+                <span class="small text-muted text-center">Order {{ tbl_order.order_state }}</span>
+                {% endif %}
             </div>
         </div>
         {% else %}
@@ -49,7 +54,11 @@
     <div class="table-tile">
         <div class="tile-top"><strong>Order #{{ order.order_id }}</strong>{{ status(order.order_state) }}</div>
         <div class="tile-number">PKR {{ "{:,.2f}".format(order.subtotal) }}</div>
-        <a href="{{ url_for('billing.checkout', order_id=order.order_id) }}" class="btn btn-secondary btn-sm">Check out</a>
+        {% if order.order_state == 'Served' %}
+        <a href="{{ url_for('billing.checkout', order_id=order.order_id) }}" class="btn btn-primary btn-sm">Check out</a>
+        {% else %}
+        <span class="small text-muted">Waiting for kitchen ({{ order.order_state }})</span>
+        {% endif %}
     </div>
     {% endfor %}
 </div>

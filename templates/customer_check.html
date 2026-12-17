@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Customer check - Saviora RMS{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{% if table.table_state == 'Virtual' %}Takeaway order{% else %}Table {{ table.table_number }}{% endif %}</h1>
+        <p>Check if the customer is registered before taking the order.</p>
+    </div>
+    <a href="{{ url_for('orders.table_map') }}" class="btn btn-secondary"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back to tables</a>
+</div>
+
+<div class="panel form-narrow">
+    <h2 class="mb-2">Is the customer registered?</h2>
+    <p class="text-muted mb-3">Registered customers earn loyalty points and tier discounts on their orders.</p>
+
+    <div class="d-flex gap-2 mb-4 flex-wrap">
+        <button type="button" class="btn btn-primary" id="btnRegisteredYes" onclick="showRegisteredPanel()">
+            <i class="ti ti-user-check" aria-hidden="true"></i> Yes, registered
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnRegisteredNo" onclick="showNewCustomerPanel()">
+            <i class="ti ti-user-plus" aria-hidden="true"></i> No, new customer
+        </button>
+    </div>
+
+    {# Panel 1: Existing customer phone lookup #}
+    <div id="registeredPanel" class="{% if show_register %}d-none{% endif %}">
+        <form method="POST" action="{{ url_for('orders.customer_check', table_id=table.table_id) }}">
+            <input type="hidden" name="action" value="lookup">
+            <div class="mb-3">
+                <label class="form-label" for="lookup_phone">Customer phone number</label>
+                <input type="text" class="form-control" id="lookup_phone" name="phone"
+                       value="{{ prefill_phone or '' }}" placeholder="03XXXXXXXXX" required
+                       inputmode="numeric" pattern="[0-9]{11}" maxlength="11"
+                       title="Enter exactly 11 digits, numbers only"
+                       oninput="this.setCustomValidity(/^[0-9]{11}$/.test(this.value) ? '' : 'Enter exactly 11 digits, numbers only.')">
+                <div class="hint">Enter their 11-digit phone number to load their loyalty tier and points.</div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Find customer &amp; take order</button>
+            </div>
+        </form>
+    </div>
+
+    {# Panel 2: New customer — ask if they want to register #}
+    <div id="newCustomerPanel" class="{% if not show_register %}d-none{% endif %}">
+        <hr class="my-3">
+        <h3 class="mb-2">Would the customer like to register?</h3>
+        <p class="text-muted mb-3">If registered, we will record their loyalty points and tier. Otherwise, you can take the order directly.</p>
+
+        <div class="d-flex gap-2 mb-4 flex-wrap">
+            <button type="button" class="btn btn-primary" onclick="showRegisterForm()">
+                <i class="ti ti-award" aria-hidden="true"></i> Yes, register customer
+            </button>
+            <a href="{{ url_for('orders.order_entry', table_id=table.table_id, guest=1) }}" class="btn btn-secondary">
+                <i class="ti ti-arrow-right" aria-hidden="true"></i> No, take order directly
+            </a>
+        </div>
+
+        <div id="registerFormWrap" class="{% if not show_register %}d-none{% endif %}">
+            <form method="POST" action="{{ url_for('orders.customer_check', table_id=table.table_id) }}">
+                <input type="hidden" name="action" value="register">
+                <div class="mb-3">
+                    <label class="form-label" for="reg_name">Full name</label>
+                    <input type="text" class="form-control" id="reg_name" name="name" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="reg_phone">Phone number</label>
+                    <input type="text" class="form-control" id="reg_phone" name="phone"
+                           value="{{ prefill_phone or '' }}" placeholder="03XXXXXXXXX" required
+                           inputmode="numeric" pattern="[0-9]{11}" maxlength="11"
+                           title="Enter exactly 11 digits, numbers only"
+                           oninput="this.setCustomValidity(/^[0-9]{11}$/.test(this.value) ? '' : 'Enter exactly 11 digits, numbers only.')">
+                    <div class="hint">Starts in Starter tier with 0 points.</div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Register &amp; take order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showRegisteredPanel() {
+    document.getElementById('registeredPanel').classList.remove('d-none');
+    document.getElementById('newCustomerPanel').classList.add('d-none');
+    document.getElementById('btnRegisteredYes').classList.replace('btn-secondary', 'btn-primary');
+    document.getElementById('btnRegisteredNo').classList.replace('btn-primary', 'btn-secondary');
+}
+
+function showNewCustomerPanel() {
+    document.getElementById('registeredPanel').classList.add('d-none');
+    document.getElementById('newCustomerPanel').classList.remove('d-none');
+    document.getElementById('btnRegisteredNo').classList.replace('btn-secondary', 'btn-primary');
+    document.getElementById('btnRegisteredYes').classList.replace('btn-primary', 'btn-secondary');
+}
+
+function showRegisterForm() {
+    document.getElementById('registerFormWrap').classList.remove('d-none');
+}
+</script>
+{% endblock %}

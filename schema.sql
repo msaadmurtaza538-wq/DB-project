@@ -141,6 +141,7 @@ CREATE TABLE  `ORDER` (
     staff_id INT NOT NULL,
     branch_id INT NOT NULL,
     campaign_id INT,
+    customer_id INT NULL,
     order_timestamp DATETIME NOT NULL,
     order_state VARCHAR(20) NOT NULL,
     order_type ENUM('Dine-In', 'Takeaway', 'Delivery') NOT NULL DEFAULT 'Dine-In',
@@ -148,7 +149,8 @@ CREATE TABLE  `ORDER` (
     FOREIGN KEY (table_id) REFERENCES DINING_TABLE(table_id),
     FOREIGN KEY (staff_id) REFERENCES STAFF(staff_id),
     FOREIGN KEY (branch_id) REFERENCES Branch(branch_id),
-    FOREIGN KEY (campaign_id) REFERENCES CAMPAIGN(campaign_id)
+    FOREIGN KEY (campaign_id) REFERENCES CAMPAIGN(campaign_id),
+    FOREIGN KEY (customer_id) REFERENCES CUSTOMER(customer_id)
 ) ;
 
 CREATE TABLE  ORDER_ITEM (
@@ -187,7 +189,7 @@ CREATE TABLE  ORDER_ITEM_MODIFICATION (
 CREATE TABLE  PAYMENT (
     payment_id INT PRIMARY KEY AUTO_INCREMENT,
     order_id INT UNIQUE NOT NULL,
-    customer_id INT NOT NULL,
+    customer_id INT NULL,
     payment_method VARCHAR(20) NOT NULL,
     subtotal_amount DECIMAL(10,2) NOT NULL,
     discount_applied DECIMAL(10,2) DEFAULT 0.00,
@@ -352,11 +354,21 @@ CREATE PROCEDURE CompleteOrderAndDeductStock(IN p_order_id INT)
 BEGIN
     UPDATE INVENTORY_ITEM ii
     INNER JOIN BRANCH_INVENTORY bi ON ii.inventory_id = bi.inventory_id
-    INNER JOIN `ORDER` o ON bi.branch_id = o.branch_id
-    INNER JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
-    INNER JOIN RECIPE r ON oi.menu_item_id = r.menu_item_id
-    SET ii.quantity_on_hand = GREATEST(0, ii.quantity_on_hand - (r.default_quantity * oi.quantity))
-    WHERE o.order_id = p_order_id AND ii.ingredient_id = r.ingredient_id;
+    INNER JOIN (
+        SELECT o.branch_id,
+               COALESCE(oim.added_ingredient_id, r.ingredient_id) AS ingredient_id,
+               SUM(r.default_quantity * oi.quantity) AS total_used
+        FROM `ORDER` o
+        INNER JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
+        INNER JOIN RECIPE r ON oi.menu_item_id = r.menu_item_id
+        LEFT JOIN ORDER_ITEM_MODIFICATION oim
+               ON oim.order_item_id = oi.order_item_id
+              AND oim.removed_ingredient_id = r.ingredient_id
+        WHERE o.order_id = p_order_id
+          AND NOT (oim.modification_id IS NOT NULL AND oim.added_ingredient_id IS NULL)
+        GROUP BY o.branch_id, COALESCE(oim.added_ingredient_id, r.ingredient_id)
+    ) used ON bi.branch_id = used.branch_id AND ii.ingredient_id = used.ingredient_id
+    SET ii.quantity_on_hand = GREATEST(0, ii.quantity_on_hand - used.total_used);
 
     UPDATE DINING_TABLE dt
     INNER JOIN `ORDER` o ON dt.table_id = o.table_id
@@ -405,7 +417,9 @@ CREATE TRIGGER trg_after_payment_insert
 AFTER INSERT ON PAYMENT
 FOR EACH ROW
 BEGIN
-    UPDATE CUSTOMER SET total_points = total_points + FLOOR(NEW.final_amount / 10) WHERE customer_id = NEW.customer_id;
+    IF NEW.customer_id IS NOT NULL THEN
+        UPDATE CUSTOMER SET total_points = total_points + FLOOR(NEW.final_amount / 10) WHERE customer_id = NEW.customer_id;
+    END IF;
 END //
 
 CREATE TRIGGER trg_before_customer_update

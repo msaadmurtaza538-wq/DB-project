@@ -134,6 +134,7 @@ class Order(db.Model):
     staff_id = db.Column(db.Integer, db.ForeignKey('STAFF.staff_id'), nullable=False)
     branch_id = db.Column(db.Integer, db.ForeignKey('Branch.branch_id'), nullable=False)
     campaign_id = db.Column(db.Integer, db.ForeignKey('CAMPAIGN.campaign_id'))
+    customer_id = db.Column(db.Integer, db.ForeignKey('CUSTOMER.customer_id'), nullable=True)
     order_timestamp = db.Column(db.DateTime, nullable=False, default=db.func.current_timestamp())
     order_state = db.Column(db.String(20), nullable=False)
     order_type = db.Column(db.String(20), nullable=False, default='Dine-In')
@@ -143,6 +144,7 @@ class Order(db.Model):
     staff = db.relationship('Staff')
     branch = db.relationship('Branch')
     campaign = db.relationship('Campaign')
+    customer = db.relationship('Customer', backref='orders')
 
 class OrderItem(db.Model):
     __tablename__ = 'ORDER_ITEM'
@@ -184,7 +186,7 @@ class Payment(db.Model):
     __tablename__ = 'PAYMENT'
     payment_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     order_id = db.Column(db.Integer, db.ForeignKey('ORDER.order_id'), unique=True, nullable=False)
-    customer_id = db.Column(db.Integer, db.ForeignKey('CUSTOMER.customer_id'), nullable=False)
+    customer_id = db.Column(db.Integer, db.ForeignKey('CUSTOMER.customer_id'), nullable=True)
     payment_method = db.Column(db.String(20), nullable=False)
     subtotal_amount = db.Column(db.Numeric(10, 2), nullable=False)
     discount_applied = db.Column(db.Numeric(10, 2), default=0.00)

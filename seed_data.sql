@@ -53,7 +53,11 @@ INSERT INTO INGREDIENT_CATALOG VALUES
 (7,'Butter','kg',2),
 (8,'Green Chili','g',300),
 (9,'Tomato','kg',6),
-(10,'Spices','g',500);
+(10,'Spices','g',500),
+(11,'Mashrooms', 'g', 500),
+(12,'Mashrooms', 'g', 500),
+(13,'Mashrooms', 'g', 500);
+
 
 -- =========================
 -- 5. SUPPLIER
@@ -110,7 +114,7 @@ INSERT INTO STAFF VALUES
 (4,1,5,'b1_w2','scrypt:32768:8:1$VpC5wSDsqGYzP2k9$9a57d0338f30761d9407fbe7b075662791c2e4f4c129d85ebb1bd64cf38fb5fc0f648a13c0ffe05c4cf97e49a03057b5185086f58fe281ccd03f36bc1e19cc2d','Bilal'),
 (5,1,5,'b1_w3','scrypt:32768:8:1$rjb6ZonxbwfbU0md$ab99dfe5107612e1036cefd89c8c6ef1098c2948484c26389815bfce737233d0dc5723b3af841012cf6c5597f1b7121ca7b904b4a0e916adca3cbec99af07d71','Hassan'),
 (6,1,5,'b1_w4','scrypt:32768:8:1$F1YG1Oa4ko4lihco$8a88100e0c66e19adf0a502b386552a794a4e7c66cddbc54692e100c04874f7a418b363bbdcdc542a39257605513dc172112916e4752d22134da3eb29b6cbf3f','Zain'),
-(7,1,5,'b1_w5','scrypt:32768:8:1$9pRGC1Wx619XYDwL$27d57f00de9a4c07667d00772c63145a645934d0a4847b2ade551927c58a5c8fa6a183b849f0022a26e424ee5e0fcbd055e1c131d1a045b691c251b7fb9faa86','Saad'),
+(7,1,5,'b1_w5','scrypt:32768:8:1$9pRGC1Wx619XYDwL$27d57f00de9a4c07667d00772c63145a645934d0a4847b2ade551927c58a5c8fa6a183b849f0022a26e424ee5e0fcbd055e1c131d1a045b691c251b7fb9faa86','Asad'),
 
 (8,2,1,'b2_admin1','scrypt:32768:8:1$RQuIqHeaquOc8om4$82cedf46684591996106718aec4881cccb8019274d2e0ba574a6fdf8d5dcd266aa252ea4e5e7685af50f7f0cf3b2fc1a437581703a60c67aad66dc19e2bdf48e','Hamza'),
 (9,2,2,'b2_admin2','scrypt:32768:8:1$ein7t50HTWwNHqPJ$5f9f7cc7ed92ba6c7cbf5fe048fa5fa0d18afa114b3ae4a8e6dadadff9eb8b846637ba13a884cec9610c1c7238c867406eb0929e411056855d025049abd83710','Farhan'),

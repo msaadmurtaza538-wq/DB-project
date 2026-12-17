@@ -161,7 +161,7 @@ function removeFromCart(index) {
     renderCart();
 }
 
-function submitOrder(tableId) {
+function submitOrder(tableId, customerId = null) {
     if(cart.length === 0) {
         alert("Cart is empty!");
         return;
@@ -173,6 +173,7 @@ function submitOrder(tableId) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             table_id: tableId,
+            customer_id: customerId,
             cart: cart
         })
     })

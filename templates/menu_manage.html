@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Menu &amp; dishes - Saviora RMS{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Menu &amp; dishes</h1>
+        <p>Add new dishes, upload an optional photo, and link ingredients to branch inventory.</p>
+    </div>
+</div>
+
+<div class="row g-4 align-items-start">
+    <div class="col-xl-7">
+        <div class="panel flush">
+            <div class="panel-head"><h2>Current menu ({{ dishes|length }})</h2></div>
+            <div class="table-responsive">
+                <table class="data">
+                    <thead>
+                        <tr><th>Dish</th><th class="num">Price (PKR)</th><th>Recipe ingredients</th><th class="num"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for dish in dishes %}
+                        <tr>
+                            <td><strong>{{ dish.item_name }}</strong></td>
+                            <td class="num">{{ "{:,.2f}".format(dish.base_price) }}</td>
+                            <td>
+                                {% set recs = recipes_by_dish.get(dish.menu_item_id, []) %}
+                                {% if recs %}
+                                    {% for r in recs %}{{ r.name }} ({{ r.qty }} {{ r.unit }}){% if not loop.last %}, {% endif %}{% endfor %}
+                                {% else %}
+                                    <span class="text-muted">No recipe set</span>
+                                {% endif %}
+                            </td>
+                            <td class="num">
+                                <form method="POST" action="{{ url_for('orders.delete_dish', menu_item_id=dish.menu_item_id) }}" class="d-inline"
+                                      onsubmit="return confirm('Delete {{ dish.item_name }} from the menu? Its ingredients will stay in inventory.');">
+                                    <button type="submit" class="btn btn-delete btn-sm" aria-label="Delete {{ dish.item_name }}">
+                                        <i class="ti ti-trash" aria-hidden="true"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="empty">No dishes in the menu yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="panel">
+            <h2 class="mb-3">Add new dish</h2>
+            <form method="POST" action="{{ url_for('orders.add_dish') }}" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label" for="item_name">Dish name</label>
+                    <input type="text" class="form-control" id="item_name" name="item_name" placeholder="e.g. Beef Karahi" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="base_price">Base price (PKR)</label>
+                    <input type="number" class="form-control" id="base_price" name="base_price" min="1" step="0.01" placeholder="1400.00" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label d-block">Would you like to add a picture for this dish?</label>
+                    <div class="d-flex gap-2 mb-2">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnPicYes" onclick="toggleDishPic(true)">Yes, upload picture</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnPicNo" onclick="toggleDishPic(false)">No picture</button>
+                    </div>
+                    <div id="dishPicWrap" class="d-none">
+                        <input type="file" class="form-control form-control-sm" id="dish_image" name="dish_image" accept="image/*">
+                        <div class="hint">Saved automatically for the POS menu card.</div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <label class="form-label mb-0">Recipe ingredients</label>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="addRecipeRow()">
+                        <i class="ti ti-plus" aria-hidden="true"></i> Add ingredient
+                    </button>
+                </div>
+                <div id="recipeRows" class="d-grid gap-2 mb-2"></div>
+                <div class="hint mb-3">Ingredients are linked to the dish recipe and automatically added to this branch's inventory if not already tracked.</div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary w-100">Save dish to menu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ingredientOptions = `
+    <option value="">Select ingredient...</option>
+    <option value="__new__">+ New ingredient (add to catalog &amp; inventory)</option>
+    {% for ing in ingredients %}
+    <option value="{{ ing.ingredient_id }}">{{ ing.ingredient_name }} ({{ ing.measurement_unit }})</option>
+    {% endfor %}
+`;
+
+const supplierOptions = `
+    {% for s in suppliers %}
+    <option value="{{ s.supplier_id }}">{{ s.supplier_name }}</option>
+    {% endfor %}
+`;
+
+function toggleDishPic(show) {
+    const wrap = document.getElementById('dishPicWrap');
+    const input = document.getElementById('dish_image');
+    const btnYes = document.getElementById('btnPicYes');
+    const btnNo = document.getElementById('btnPicNo');
+    if (show) {
+        wrap.classList.remove('d-none');
+        btnYes.classList.replace('btn-secondary', 'btn-primary');
+        btnNo.classList.replace('btn-primary', 'btn-secondary');
+    } else {
+        wrap.classList.add('d-none');
+        input.value = '';
+        btnNo.classList.replace('btn-secondary', 'btn-primary');
+        btnYes.classList.replace('btn-primary', 'btn-secondary');
+    }
+}
+
+function addRecipeRow() {
+    const container = document.getElementById('recipeRows');
+    const row = document.createElement('div');
+    row.className = 'p-2 border rounded d-grid gap-2';
+    row.innerHTML = `
+        <div class="d-flex gap-2 align-items-center">
+            <select name="ingredient_id[]" class="form-select form-select-sm" onchange="toggleNewIngFields(this)">${ingredientOptions}</select>
+            <input type="number" name="default_quantity[]" class="form-control form-control-sm" style="max-width: 110px;" min="0.01" step="0.01" placeholder="Recipe qty">
+            <button type="button" class="btn btn-delete btn-icon" onclick="this.closest('.border').remove()" aria-label="Remove ingredient"><i class="ti ti-x" aria-hidden="true"></i></button>
+        </div>
+        <div class="new-ing-fields d-none row g-2">
+            <div class="col-6">
+                <input type="text" name="new_ingredient_name[]" class="form-control form-control-sm" placeholder="New name (e.g. Beef)">
+            </div>
+            <div class="col-3">
+                <input type="text" name="new_ingredient_unit[]" class="form-control form-control-sm" placeholder="Unit (kg)" value="kg">
+            </div>
+            <div class="col-3">
+                <input type="number" name="new_ingredient_threshold[]" class="form-control form-control-sm" min="0" step="0.01" placeholder="Min" value="5">
+            </div>
+        </div>
+        <div class="row g-2">
+            <div class="col-6">
+                <input type="number" name="initial_stock[]" class="form-control form-control-sm" min="0" step="0.01" placeholder="Branch initial stock (if new)">
+            </div>
+            <div class="col-6">
+                <select name="supplier_id[]" class="form-select form-select-sm" aria-label="Supplier">${supplierOptions}</select>
+            </div>
+        </div>
+    `;
+    container.appendChild(row);
+}
+
+function toggleNewIngFields(selectEl) {
+    const box = selectEl.closest('.border').querySelector('.new-ing-fields');
+    if (selectEl.value === '__new__') {
+        box.classList.remove('d-none');
+    } else {
+        box.classList.add('d-none');
+    }
+}
+</script>
+{% endblock %}

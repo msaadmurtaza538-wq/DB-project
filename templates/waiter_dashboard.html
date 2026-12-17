@@ -34,7 +34,13 @@
                     <td>{{ order.order_type }}</td>
                     <td>{{ order.order_timestamp.strftime('%I:%M %p') }}</td>
                     <td>{{ status(order.order_state) }}</td>
-                    <td class="num"><a href="{{ url_for('orders.checkout_table', table_id=order.table_id) }}" class="btn btn-secondary btn-sm">View order</a></td>
+                    <td class="num">
+                        {% if order.order_state == 'Served' %}
+                        <a href="{{ url_for('billing.checkout', order_id=order.order_id) }}" class="btn btn-primary btn-sm">Check out</a>
+                        {% else %}
+                        <a href="{{ url_for('orders.order_entry', table_id=order.table_id) }}" class="btn btn-secondary btn-sm">Add items</a>
+                        {% endif %}
+                    </td>
                 </tr>
                 {% else %}
                 <tr><td colspan="6" class="empty"><strong>No active orders</strong>Orders you take will appear here.</td></tr>

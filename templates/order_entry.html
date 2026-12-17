@@ -6,9 +6,20 @@
 <div class="page-head">
     <div>
         <h1>{% if table.table_state == 'Virtual' %}Takeaway order{% else %}Table {{ table.table_number }}{% endif %}</h1>
-        <p>Choose a dish to set quantity and swaps</p>
+        <p>
+            {% if customer %}
+                Customer: <strong>{{ customer.name }}</strong> ({{ customer.phone }}) &middot; {{ customer.reward_tier.tier_name if customer.reward_tier else 'Starter' }} tier &middot; {{ customer.total_points }} pts
+            {% else %}
+                Guest order (unregistered)
+            {% endif %}
+        </p>
     </div>
-    <a href="{{ url_for('orders.table_map') }}" class="btn btn-secondary"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back to tables</a>
+    <div class="d-flex gap-2">
+        {% if not active_order %}
+        <a href="{{ url_for('orders.customer_check', table_id=table.table_id) }}" class="btn btn-secondary">Change customer</a>
+        {% endif %}
+        <a href="{{ url_for('orders.table_map') }}" class="btn btn-secondary"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back to tables</a>
+    </div>
 </div>
 
 <div class="pos">
@@ -34,7 +45,7 @@
         </div>
         <div class="cart-foot">
             <div class="cart-line mb-3"><span class="text-muted">Subtotal</span><strong id="cartSubtotal">PKR 0.00</strong></div>
-            <button type="button" class="btn btn-primary w-100" onclick="submitOrder({{ table.table_id }})">Send to kitchen</button>
+            <button type="button" class="btn btn-primary w-100" onclick="submitOrder({{ table.table_id }}, {{ customer.customer_id if customer else 'null' }})">Send to kitchen</button>
         </div>
     </aside>
 </div>

@@ -38,11 +38,19 @@
     <div class="col-xl-5">
         <div class="panel">
             <h2 class="mb-3">Payment</h2>
+            {% if order.customer %}
+            <div class="alert alert-info mb-3" role="status">
+                <strong>{{ order.customer.name }}</strong> ({{ order.customer.phone }}) &middot;
+                {{ order.customer.reward_tier.tier_name if order.customer.reward_tier else 'Starter' }} tier &middot;
+                {{ order.customer.total_points }} pts
+            </div>
+            {% endif %}
             <form method="POST" action="{{ url_for('billing.checkout', order_id=order.order_id) }}">
                 <div class="mb-3">
                     <label class="form-label" for="customer_phone">Customer phone</label>
-                    <input type="text" class="form-control" id="customer_phone" name="customer_phone" placeholder="03XXXXXXXXX" required>
-                    <div class="hint">Used to find the customer's loyalty account.</div>
+                    <input type="text" class="form-control" id="customer_phone" name="customer_phone"
+                           value="{{ order.customer.phone if order.customer else '' }}" placeholder="03XXXXXXXXX (leave blank for guest)">
+                    <div class="hint">Optional. Pre-filled if registered before ordering; leave blank for guest checkout.</div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="payment_method">Payment method</label>
